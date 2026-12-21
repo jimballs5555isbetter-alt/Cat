@@ -201,7 +201,10 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     const phase = frame % 32;
     const idleWave = Math.sin(frame * 0.16);
     const struggle = Math.sin(frame * 0.95);
-    const bob = dragging ? Math.sin(frame * 1.15) * 0.8 :
+    const sleeping = state === 'sleep' || state === 'sleep-start';
+    const sleepBreath = sleeping ? Math.sin(frame * 0.10) * 0.22 : 0;
+    const bob = sleeping ? sleepBreath :
+        dragging ? Math.sin(frame * 1.15) * 0.8 :
         walking ? [0, -0.35, -0.7, -0.35][frame % 4] :
         (state === 'jump' || state === 'fall') ? -1 :
         type === 'mushrooms' ? Math.sin(frame * 0.12) * 0.35 :
@@ -209,9 +212,27 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         type === 'hamsters' ? Math.sin(frame * 0.10) * 0.12 :
         Math.sin(frame * 0.13) * 0.15;
 
-    // Each companion has its own idle, movement and dragged-struggle animation.
+    // Each companion has its own idle, movement, sleep and dragged-struggle animation.
     cr.translate(0, bob);
-    if (type === 'dogs') {
+    if (sleeping) {
+        const settle = state === 'sleep-start' ? Math.min(1, frame / 24) : 1;
+        cr.translate(0, 3 * settle);
+        if (type === 'dogs' || type === 'hamsters') {
+            cr.translate(12, 15);
+            cr.scale(1 + sleepBreath * 0.025, 0.88 + settle * 0.02);
+            cr.translate(-12, -15);
+        } else if (type === 'mushrooms') {
+            cr.translate(12, 19);
+            cr.scale(1 + sleepBreath * 0.02, 0.96);
+            cr.rotate(Math.sin(frame * 0.055) * 0.012);
+            cr.translate(-12, -19);
+        } else {
+            cr.translate(12, 10);
+            cr.scale(1 + sleepBreath * 0.025, 0.94);
+            cr.rotate(Math.sin(frame * 0.07) * 0.018);
+            cr.translate(-12, -10);
+        }
+    } else if (type === 'dogs') {
         cr.translate(12, 10);
         cr.rotate(dragging ? struggle * 0.16 : (walking ? Math.sin(frame * 0.8) : idleWave) * 0.025);
         cr.translate(-12, -10);
@@ -396,10 +417,25 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         }
     }
 
-    if (state === 'sleep' || state === 'sleep-start') {
-        // Closed eyes are a small state change, not a second face.
-        pixel(type === 'mushrooms' ? 9 : 8, 8, ink);
-        pixel(type === 'mushrooms' ? 15 : 15, 8, ink);
+    if (sleeping) {
+        // Relaxed closed eyes, a slow breathing pulse and occasional floating Zs.
+        if (type === 'dogs') {
+            pixel(8, 6, ink); pixel(9, 6, ink);
+            pixel(15, 6, ink); pixel(16, 6, ink);
+        } else if (type === 'hamsters') {
+            pixel(9, 8, ink); pixel(10, 8, ink);
+            pixel(15, 8, ink); pixel(16, 8, ink);
+        } else if (type === 'mushrooms') {
+            pixel(9, 15, ink); pixel(10, 15, ink);
+            pixel(15, 15, ink); pixel(16, 15, ink);
+        } else {
+            pixel(17, 7, ink); pixel(18, 7, ink);
+        }
+        if (phase % 64 < 48) {
+            const rise = Math.floor((phase % 64) / 16);
+            pixel(19, 4 - rise, '#8b9bb8');
+            if (phase % 64 < 16) pixel(21, 1, '#a9b6ce');
+        }
     }
 
     cr.restore();
