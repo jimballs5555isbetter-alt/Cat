@@ -626,7 +626,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', this.extension._bowl ? { x: (this.extension._bowl.x - this.get_position()[0]) / SIZE * GRID : 0 } : null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', this.extension._bowl ? { x: (this.extension._bowl.x - this.get_position()[0]) / SIZE * GRID } : null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
