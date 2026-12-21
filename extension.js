@@ -313,16 +313,19 @@ class ThoughtBubble extends St.DrawingArea {
                 // Interlocking rounded loops forming the six-part ChatGPT blossom mark.
                 cr.setSourceRGBA(0.12,0.14,0.17,1);
                 cr.setLineWidth(2.25); cr.setLineCap(1); cr.setLineJoin(1);
-                const cx=31, cy=19, r=8.1;
+                const cx=31, cy=19;
+                // Six rounded interlocking petals; this avoids the old star-like mark.
                 for (let i=0;i<6;i++) {
                     const a=i*Math.PI/3;
-                    const b=a+Math.PI/3;
-                    const p1x=cx+Math.cos(a)*r, p1y=cy+Math.sin(a)*r;
-                    const p2x=cx+Math.cos(b)*r, p2y=cy+Math.sin(b)*r;
-                    cr.moveTo(p1x,p1y);
-                    cr.curveTo(cx+Math.cos(a+0.28)*15,cy+Math.sin(a+0.28)*15,
-                        cx+Math.cos(b-0.28)*15,cy+Math.sin(b-0.28)*15,p2x,p2y);
+                    cr.save();
+                    cr.translate(cx+Math.cos(a)*3.2, cy+Math.sin(a)*3.2);
+                    cr.rotate(a+Math.PI/2);
+                    cr.scale(0.72,1);
+                    cr.arc(0,0,5.0,0,Math.PI*2);
+                    cr.stroke();
+                    cr.restore();
                 }
+                cr.arc(cx,cy,2.4,0,Math.PI*2);
                 cr.stroke();
             }
             cr.restore();
