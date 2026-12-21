@@ -153,8 +153,10 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
     legPose.forEach(([x,y],i) => {
         const col = (i===0 || i===3) ? s.shade : s.body;
-        pixel(x,y,col); pixel(x,y+1,col); pixel(x,y+2,s.shade);
-        pixel(x+(i<2?0:1),y+2,s.light);
+        pixel(x,y,col); pixel(x,y+1,col);
+        pixel(x,y+2,s.shade); pixel(x,y+3,s.shade);
+        pixel(x,y+4,s.shade); pixel(x,y+5,s.shade);
+        pixel(x+(i<2?0:1),y+5,s.light);
         if (['long','shaggy','double','plush'].includes(s.fur)) pixel(x,y-1,s.body);
     });
 
