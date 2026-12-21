@@ -22,8 +22,12 @@ const SKINS = [
 const SIZE = 64;
 const GRID = 16;
 const TICK_MS = 33; // 30 FPS target; real frame delivery depends on GNOME scheduling.
-const WALK_SPEED = 2.2;
+const WALK_SPEED = 2.0;
 const JUMP_DURATION = 0.72;
+const FOOT_OFFSET = 56;
+const GRAVITY = 0.62;
+const MAX_FALL_SPEED = 9;
+const CLIMB_DURATION = 0.95;
 
 function px(cr, x, y, color) {
     cr.setSourceRGBA(
@@ -45,118 +49,111 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     const t = frame;
     const walk = state === 'walk';
     const sleeping = state === 'sleep';
-    const grooming = state === 'groom';
     const jumping = state === 'jump';
+    const falling = state === 'fall';
+    const climbing = state === 'climb';
+    const grooming = state === 'groom';
     const landing = state === 'land';
 
     let bob = 0;
     let squash = 1;
     let stretch = 1;
-    if (walk) bob = [0, -0.25, -0.6, -0.25][t % 4];
-    else if (jumping) {
-        stretch = 1 + Math.sin(Math.PI * jumpProgress) * 0.20;
-        squash = 1 - Math.sin(Math.PI * jumpProgress) * 0.08;
-    } else if (landing) squash = [0.78, 0.88, 0.96, 1][Math.min(t, 3)];
-    else if (sleeping) bob = Math.sin(t * 0.16) * 0.10;
-    else bob = Math.sin(t * 0.12) * 0.10;
+    if (walk) bob = [0, -0.15, -0.45, -0.15][t % 4];
+    else if (jumping || falling) {
+        stretch = 1.08 + Math.sin(Math.PI * jumpProgress) * 0.12;
+        squash = 0.94;
+    } else if (climbing) bob = [0, -0.15, 0, 0.15][t % 4];
+    else if (landing) squash = [0.78, 0.88, 0.96, 1][Math.min(t, 3)];
+    else if (sleeping) bob = Math.sin(t * 0.16) * 0.08;
+    else bob = Math.sin(t * 0.12) * 0.08;
 
     cr.translate(8, 8 + bob);
     cr.scale(facing < 0 ? -1 : 1, 1);
     cr.scale(1 / squash, stretch);
     cr.translate(-8, -8);
 
-    // Tail: a separate, visibly swishing shape rather than a hamster-like nub.
-    const swish = sleeping ? 0 : Math.round(Math.sin(t * (walk ? 0.75 : 0.20)) * 1.3);
-    const tail = [[12,11],[13,11],[14,10 + swish],[14,9 + swish],[13,8 + swish]];
-    tail.forEach(([x,y], i) => px(cr, x, y, i < 2 ? s.shade : s.body));
-    px(cr, 13, 8 + swish, s.light);
+    // Long raised tail with a swishing tip.
+    const swish = sleeping ? 0 : Math.round(Math.sin(t * (walk ? 0.7 : 0.2)) * 1.2);
+    [[12,9],[13,8],[14,7 + swish],[14,6 + swish],[13,5 + swish]]
+        .forEach(([x,y], i) => px(cr,x,y,i < 2 ? s.shade : s.body));
+    px(cr,13,5 + swish,s.light);
 
-    // Body and haunches.
-    const bodyRows = [
-        '.....######.....',
-        '....########....',
-        '...##########...',
-        '...##########...',
-        '...##########...',
+    // Full feline torso: long back, chest, belly and haunches.
+    const torso = [
+        '.....########...',
+        '....##########..',
+        '...###########..',
+        '...###########..',
+        '....##########..',
     ];
-    bodyRows.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') px(cr, rx, ry + 8, s.body);
+    torso.forEach((row, ry) => [...row].forEach((c, rx) => {
+        if (c === '#') px(cr,rx,ry + 7,s.body);
     }));
-    // Back and chest shading gives the body a feline shape.
-    [[4,10],[4,11],[5,12],[6,12],[9,12],[10,12],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    [[7,10],[8,10],[7,11],[8,11]].forEach(([x,y]) => px(cr,x,y,s.light));
+    [[6,8],[7,8],[8,8],[9,8],[6,9],[7,9]].forEach(([x,y]) => px(cr,x,y,s.light));
+    [[10,10],[11,10],[5,10]].forEach(([x,y]) => px(cr,x,y,s.shade));
 
-    // Pointed ears and head silhouette.
+    // Four separate legs, animated in alternating pairs.
+    const legPoses = [
+        [[5,11],[6,12],[10,11],[11,12]],
+        [[5,12],[6,11],[10,12],[11,11]],
+        [[5,11],[6,12],[10,11],[11,12]],
+        [[5,12],[6,11],[10,12],[11,11]],
+    ];
+    let legs = legPoses[t % 4];
+    if (!walk) {
+        if (jumping || falling) legs = [[5,10],[6,11],[10,10],[11,11]];
+        else if (climbing) legs = [[5,10],[6,11],[10,10],[11,11]];
+        else legs = [[5,12],[6,12],[10,12],[11,12]];
+    }
+    legs.forEach(([x,y], i) => {
+        px(cr,x,y,i % 2 === 0 ? s.shade : s.body);
+        px(cr,x,y + 1,s.shade);
+    });
+
+    // Neck and distinct feline head, with two pointed ears.
     const head = [
-        '...#......#.....',
-        '..###....###....',
-        '..####..####....',
-        '..##########....',
-        '..##########....',
-        '..##########....',
-        '..##########....',
-        '...########.....',
+        '..#...#.........',
+        '.###.###........',
+        '.########.......',
+        '.########.......',
+        '.########.......',
+        '..######........',
     ];
     head.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') px(cr, rx, ry + 2, s.body);
+        if (c === '#') px(cr,rx,ry + 3,s.body);
     }));
-    // Ear interiors, with a tiny tuft between the ears.
-    [[3,4],[4,3],[11,3],[12,4]].forEach(([x,y]) => px(cr,x,y,s.accent));
-    [[7,3],[8,2],[9,3]].forEach(([x,y]) => px(cr,x,y,s.light));
-    // Ear tips and cheek shading.
-    [[3,5],[12,5],[4,9],[11,9]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    [[2,4],[3,4],[6,4],[7,4]].forEach(([x,y]) => px(cr,x,y,s.accent));
+    [[4,5],[5,5]].forEach(([x,y]) => px(cr,x,y,s.light));
+    [[3,8],[7,8]].forEach(([x,y]) => px(cr,x,y,s.shade));
 
-    // Face: expressive eyes, muzzle, nose and whiskers.
+    // Eye, muzzle, triangular nose and whiskers.
     const blink = sleeping || (t % 96 >= 92 && t % 96 <= 94);
     if (blink) {
-        [[5,7],[6,7],[9,7],[10,7]].forEach(([x,y]) => px(cr,x,y,s.detail));
+        [[4,6],[5,6]].forEach(([x,y]) => px(cr,x,y,s.detail));
     } else {
-        [[5,7],[6,7],[9,7],[10,7]].forEach(([x,y]) => px(cr,x,y,'#211923'));
-        [[6,6],[10,6]].forEach(([x,y]) => px(cr,x,y,s.light));
+        px(cr,4,6,'#211923');
+        px(cr,5,6,s.light);
     }
-    [[7,8],[8,8]].forEach(([x,y]) => px(cr,x,y,s.light));
-    px(cr,8,8,s.accent);
-    [[7,9],[9,9]].forEach(([x,y]) => px(cr,x,y,s.detail));
-    // Whiskers animate subtly when curious.
-    const whisker = state === 'curious' ? (t % 2) : 0;
-    [[2,8],[3,8],[1,9 + whisker],[2,9 + whisker],[12,8],[13,8],[13,9 + whisker],[14,9 + whisker]]
-        .forEach(([x,y]) => px(cr,x,y,s.light));
+    [[3,7],[4,7],[5,7]].forEach(([x,y]) => px(cr,x,y,s.light));
+    px(cr,2,7,s.accent);
+    [[0,7],[1,8],[2,8],[3,8]].forEach(([x,y]) => px(cr,x,y,s.light));
+    if (state === 'curious') px(cr,4,5,s.accent);
 
-    // Four paws; the front paws alternate during walking.
-    if (walk) {
-        const poses = [
-            [[4,13],[5,14],[9,14],[10,13]],
-            [[4,14],[5,13],[9,13],[10,14]],
-            [[4,13],[5,14],[9,14],[10,13]],
-            [[4,14],[5,13],[9,13],[10,14]],
-        ];
-        poses[t % 4].forEach(([x,y]) => px(cr,x,y,s.shade));
-    } else if (jumping) {
-        [[4,11],[5,12],[10,12],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    } else {
-        [[4,13],[5,13],[10,13],[11,13]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    // Grooming paw reaches the cheek; climbing paws reach upward.
+    if (grooming && Math.floor(t / 7) % 2 === 0)
+        [[6,8],[7,7],[7,6]].forEach(([x,y]) => px(cr,x,y,s.light));
+    if (climbing) {
+        [[5,10],[6,9],[10,9],[11,10]].forEach(([x,y]) => px(cr,x,y,s.light));
     }
-
-    // Grooming: one paw repeatedly reaches the cheek.
-    if (grooming && Math.floor(t / 7) % 2 === 0) {
-        [[10,9],[11,8],[11,7]].forEach(([x,y]) => px(cr,x,y,s.light));
-    }
-    if (state === 'drag') {
-        [[3,6],[12,6]].forEach(([x,y]) => px(cr,x,y,s.accent));
-    }
+    if (state === 'drag') [[3,5],[7,5]].forEach(([x,y]) => px(cr,x,y,s.accent));
     if (sleeping) {
         const z = Math.floor(t / 9) % 3;
-        px(cr,13,3 - z,s.light);
-        px(cr,14,2 - z,s.light);
-    }
-    if (state === 'curious') {
-        px(cr,12,2,s.accent);
-        px(cr,13,1,s.light);
+        px(cr,12,3 - z,s.light);
+        px(cr,13,2 - z,s.light);
     }
     if (jumping) {
-        // Small motion streaks make the leap read clearly.
-        px(cr,2,11,s.light);
-        px(cr,3,12,s.light);
+        px(cr,1,11,s.light);
+        px(cr,2,12,s.light);
     }
     cr.restore();
 }
@@ -283,6 +280,8 @@ export default class PixelPawsExtension extends Extension {
     stopMotion() {
         this._target = null;
         this._jump = null;
+        this._climb = null;
+        this._fallVelocity = 0;
     }
 
     beginIdle() {
@@ -290,6 +289,9 @@ export default class PixelPawsExtension extends Extension {
         if (this._actor) {
             this._actor.state = 'idle';
             this._actor.frame = 0;
+            this._jump = null;
+            this._climb = null;
+            this._fallVelocity = 0;
         }
     }
 
@@ -299,23 +301,76 @@ export default class PixelPawsExtension extends Extension {
             .filter(w => !w.minimized && w.get_compositor_private())
             .map(w => {
                 const r = w.get_frame_rect();
-                return { x: r.x, y: r.y, width: r.width, height: r.height };
+                return { x: r.x, y: r.y, right: r.x + r.width, bottom: r.y + r.height,
+                    width: r.width, height: r.height };
             })
             .filter(r => r.width >= 180 && r.height >= 100);
     }
 
-    _perches(monitor) {
-        const points = this._visibleWindows().map(r => ({
-            x: Math.max(monitor.x, Math.min(r.x + r.width / 2 - SIZE / 2, monitor.x + monitor.width - SIZE)),
-            y: Math.max(monitor.y + 8, r.y - SIZE + 12),
-        }));
-        points.push({
-            x: monitor.x + (monitor.width - SIZE) / 2,
-            y: monitor.y + monitor.height - SIZE - 16,
+    _platforms(monitor) {
+        const windows = this._visibleWindows()
+            .filter(r => r.right > monitor.x && r.x < monitor.x + monitor.width &&
+                r.y > monitor.y && r.y < monitor.y + monitor.height)
+            .map(r => ({ x: Math.max(r.x, monitor.x), right: Math.min(r.right, monitor.x + monitor.width),
+                top: r.y, bottom: Math.min(r.bottom, monitor.y + monitor.height), window: true }));
+        windows.push({
+            x: monitor.x,
+            right: monitor.x + monitor.width,
+            top: monitor.y + monitor.height - 8,
+            bottom: monitor.y + monitor.height,
+            window: false,
         });
-        return points;
+        return windows;
     }
 
+    _perches(monitor) {
+        return this._platforms(monitor).map(p => ({
+            x: Math.max(p.x, Math.min((p.x + p.right) / 2 - SIZE / 2, p.right - SIZE)),
+            y: p.top - FOOT_OFFSET,
+        }));
+    }
+
+    _findSupport(x, y, monitor) {
+        const center = x + SIZE / 2;
+        const feet = y + FOOT_OFFSET;
+        return this._platforms(monitor).find(p =>
+            center >= p.x + 2 && center <= p.right - 2 &&
+            Math.abs(feet - p.top) <= 7) ?? null;
+    }
+
+    _findClimbableSide(x, y, monitor) {
+        const feet = y + FOOT_OFFSET;
+        let best = null;
+        for (const p of this._platforms(monitor)) {
+            if (!p.window || feet <= p.top + 8 || y >= p.bottom - 8)
+                continue;
+            const leftX = p.x - SIZE + 8;
+            const rightX = p.right - 8;
+            const leftGap = Math.abs(x - leftX);
+            const rightGap = Math.abs(x - rightX);
+            if (leftGap <= 18 && (!best || leftGap < best.gap))
+                best = { x: leftX, y: p.top - FOOT_OFFSET, gap: leftGap };
+            if (rightGap <= 18 && (!best || rightGap < best.gap))
+                best = { x: rightX, y: p.top - FOOT_OFFSET, gap: rightGap };
+        }
+        return best;
+    }
+
+    _startClimb(target, currentY) {
+        this._climb = { x: target.x, y0: currentY, y1: target.y, elapsed: 0 };
+        this._fallVelocity = 0;
+        this._target = null;
+        this._actor.state = 'climb';
+        this._actor.frame = 0;
+    }
+
+    _startFall() {
+        this._fallVelocity = 0;
+        this._climb = null;
+        this._target = null;
+        this._actor.state = 'fall';
+        this._actor.frame = 0;
+    }
     _chooseDestination(x, y, monitor) {
         const choices = this._perches(monitor)
             .filter(p => Math.abs(p.x - x) + Math.abs(p.y - y) > 110)
@@ -344,13 +399,15 @@ export default class PixelPawsExtension extends Extension {
 
         const now = GLib.get_monotonic_time();
         const idleFor = (now - this._lastAction) / 1000000;
-        const [x, y] = this._actor.get_position();
+        let [x, y] = this._actor.get_position();
         const monitor = Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor;
+        const platforms = this._platforms(monitor);
+        const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
 
         if (this._actor.state === 'jump' && this._jump) {
             this._jump.elapsed += TICK_MS / 1000;
             const t = Math.min(1, this._jump.elapsed / JUMP_DURATION);
-            const arc = Math.sin(Math.PI * t) * Math.min(100, Math.abs(this._jump.y1 - this._jump.y0) * 0.45 + 42);
+            const arc = Math.sin(Math.PI * t) * Math.min(112, Math.abs(this._jump.y1 - this._jump.y0) * 0.5 + 48);
             this._actor.jumpProgress = t;
             this._actor.set_position(
                 this._jump.x0 + (this._jump.x1 - this._jump.x0) * t,
@@ -361,6 +418,47 @@ export default class PixelPawsExtension extends Extension {
                 this._actor.state = 'land';
                 this._actor.frame = 0;
                 this._lastAction = now;
+            }
+        } else if (this._actor.state === 'climb' && this._climb) {
+            this._climb.elapsed += TICK_MS / 1000;
+            const t = Math.min(1, this._climb.elapsed / CLIMB_DURATION);
+            const eased = t * t * (3 - 2 * t);
+            this._actor.set_position(
+                this._climb.x,
+                this._climb.y0 + (this._climb.y1 - this._climb.y0) * eased);
+            if (t >= 1) {
+                this._actor.set_position(this._climb.x, this._climb.y1);
+                this._climb = null;
+                this._actor.state = 'land';
+                this._actor.frame = 0;
+                this._lastAction = now;
+            }
+        } else if (this._actor.state === 'fall') {
+            this._fallVelocity = Math.min(MAX_FALL_SPEED, (this._fallVelocity ?? 0) + GRAVITY);
+            y += this._fallVelocity;
+            const side = this._findClimbableSide(x, y, monitor);
+            if (side) {
+                this._startClimb(side, y);
+            } else {
+                const support = this._findSupport(x, y, monitor);
+                if (support && y + FOOT_OFFSET >= support.top - 2) {
+                    y = support.top - FOOT_OFFSET;
+                    this._actor.set_position(x, y);
+                    this._actor.state = 'land';
+                    this._actor.frame = 0;
+                    this._fallVelocity = 0;
+                    this._lastAction = now;
+                } else if (y >= floor) {
+                    y = floor;
+                    this._actor.set_position(
+                        Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - SIZE)), y);
+                    this._actor.state = 'land';
+                    this._actor.frame = 0;
+                    this._fallVelocity = 0;
+                    this._lastAction = now;
+                } else {
+                    this._actor.set_position(x, y);
+                }
             }
         } else if (this._actor.state === 'land') {
             if (this._actor.frame >= 5) this.beginIdle();
@@ -374,49 +472,59 @@ export default class PixelPawsExtension extends Extension {
                 this._actor.frame = 0;
                 this._lastAction = now;
             }
-        } else if (this._actor.state === 'idle' && !this._actor.hovered &&
-            this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
-            const idleChoice = Math.random();
-            if (idleChoice < 0.18) {
-                this._actor.state = 'groom';
-                this._actor.frame = 0;
-                this._lastAction = now;
-            } else if (idleChoice < 0.38) {
-                this._actor.state = 'sleep';
-                this._actor.frame = 0;
-                this._lastAction = now;
-            } else {
-                const target = this._chooseDestination(x, y, monitor);
-                if (target) {
-                    this._lastAction = now;
-                    if (Math.abs(target.y - y) > 48) this._startJump(target);
-                    else {
-                        this._target = target;
-                        this._actor.state = 'walk';
-                        this._actor.frame = 0;
-                    }
-                }
-            }
         } else if (this._actor.state === 'walk' && this._target) {
             const dx = this._target.x - x;
-            const dy = this._target.y - y;
-            this._actor.set_position(
-                x + Math.sign(dx) * Math.min(WALK_SPEED, Math.abs(dx)),
-                y + Math.sign(dy) * Math.min(1.1, Math.abs(dy)));
-            if (dx) this._actor.facing = Math.sign(dx);
-            if (Math.abs(dx) <= WALK_SPEED && Math.abs(dy) <= 2) {
-                this._actor.set_position(this._target.x, this._target.y);
-                this._target = null;
-                this._actor.state = 'idle';
-                this._actor.frame = 0;
-                this._lastAction = now;
+            const nextX = x + Math.sign(dx) * Math.min(WALK_SPEED, Math.abs(dx));
+            const support = this._findSupport(nextX, y, monitor);
+            if (!support) {
+                this._actor.set_position(nextX, y);
+                this._startFall();
+            } else {
+                this._actor.set_position(nextX, support.top - FOOT_OFFSET);
+                if (dx) this._actor.facing = Math.sign(dx);
+                if (Math.abs(dx) <= WALK_SPEED) {
+                    this._actor.set_position(this._target.x, this._target.y);
+                    this._target = null;
+                    this._actor.state = 'idle';
+                    this._actor.frame = 0;
+                    this._lastAction = now;
+                }
+            }
+        } else if (this._actor.state === 'idle' && !this._actor.hovered) {
+            // If a window closes or moves away, gravity takes over instead of leaving
+            // the cat suspended in mid-air.
+            if (!this._findSupport(x, y, monitor)) {
+                this._startFall();
+            } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
+                const idleChoice = Math.random();
+                if (idleChoice < 0.18) {
+                    this._actor.state = 'groom';
+                    this._actor.frame = 0;
+                    this._lastAction = now;
+                } else if (idleChoice < 0.38) {
+                    this._actor.state = 'sleep';
+                    this._actor.frame = 0;
+                    this._lastAction = now;
+                } else {
+                    const target = this._chooseDestination(x, y, monitor);
+                    if (target) {
+                        this._lastAction = now;
+                        if (Math.abs(target.y - y) > 20 ||
+                            Math.abs(target.x - x) > 150) {
+                            this._startJump(target);
+                        } else {
+                            this._target = target;
+                            this._actor.state = 'walk';
+                            this._actor.frame = 0;
+                        }
+                    }
+                }
             }
         }
 
         this._actor.queue_repaint();
         return GLib.SOURCE_CONTINUE;
     }
-
     _refreshRoofs() {
         if (this._actor?.state === 'walk') {
             this.stopMotion();
