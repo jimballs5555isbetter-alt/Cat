@@ -67,14 +67,51 @@ const SKINS = [
     { name: 'Sakura Blossom', body: '#e8a7bd', shade: '#a95d7b', light: '#fff0f4', accent: '#f4c7d9', detail: '#67344f', fur:'silky', pattern:'petals', build:'slim', tail:'plume', ears:'normal', rarity:'event' },
     { name: 'Treasure Hoard', body: '#b88935', shade: '#6d4b20', light: '#ffe9a6', accent: '#67b59a', detail: '#3f2b16', fur:'dense', pattern:'coins', build:'cobby', tail:'thick', ears:'tufted', rarity:'rare' },
     { name: 'Rainbow Prism', body: '#9c86d5', shade: '#5e4b9a', light: '#ffffff', accent: '#f2a7cf', detail: '#382c69', fur:'soft', pattern:'rainbow', build:'athletic', tail:'plume', ears:'large', rarity:'event' },
-    { name: 'Cream Tabby', body: '#e8c99d', shade: '#a9825c', light: '#fff0d2', accent: '#d99aaa', detail: '#604632', fur:'short', pattern:'mackerel', build:'normal', tail:'long', ears:'normal' },
-    { name: 'Blue Point', body: '#e9e1d5', shade: '#756c82', light: '#fffaf0', accent: '#d99aaa', detail: '#4a4659', fur:'silky', pattern:'points', build:'slim', tail:'long', ears:'large' },
-    { name: 'Silver Cloud', body: '#c5cbd4', shade: '#7e899a', light: '#ffffff', accent: '#d7a0b7', detail: '#4b5565', fur:'plush', pattern:'smoke', build:'round', tail:'plume', ears:'small' },
-    { name: 'Calico Queen', body: '#f0e6d7', shade: '#a85e3e', light: '#fff9ed', accent: '#d88ca8', detail: '#332b2b', fur:'short', pattern:'calico', build:'cobby', tail:'plume', ears:'normal' },
+    { name: 'Khao Manee', body: '#fffdf4', shade: '#d6d2c7', light: '#ffffff', accent: '#e9a4ba', detail: '#6e6875', fur:'short', pattern:'odd-eyes', build:'slim', tail:'long', ears:'large' },
+    { name: 'Turkish Van', body: '#f5eee2', shade: '#b76c45', light: '#ffffff', accent: '#d99aaa', detail: '#65402f', fur:'silky', pattern:'van', build:'athletic', tail:'plume', ears:'normal' },
+    { name: 'Lykoi', body: '#77716e', shade: '#39383b', light: '#c6bdb1', accent: '#d7a0b7', detail: '#242328', fur:'sparse', pattern:'roan', build:'lean', tail:'whip', ears:'large' },
+    { name: 'Korat', body: '#8998a8', shade: '#536273', light: '#e7edf1', accent: '#d88ca8', detail: '#364352', fur:'short', pattern:'solid', build:'muscular', tail:'thick', ears:'large' },
     { name: 'Forest Sprite', body: '#759b70', shade: '#3c654b', light: '#d8edb8', accent: '#e6a7bc', detail: '#294534', fur:'soft', pattern:'petals', build:'slim', tail:'wispy', ears:'tufted' },
     { name: 'Bubblegum', body: '#ed9fbe', shade: '#a95c89', light: '#ffe9f2', accent: '#9fe8e3', detail: '#69395c', fur:'plush', pattern:'rainbow', build:'round', tail:'plume', ears:'large' },
     { name: 'Void Kitty', body: '#242333', shade: '#10101a', light: '#b9b5df', accent: '#8c7be8', detail: '#080812', fur:'sleek', pattern:'stars', build:'sleek', tail:'long', ears:'pointed' },
     { name: 'Strawberry Cream', body: '#f1c7c0', shade: '#b8797e', light: '#fff0e6', accent: '#dc7185', detail: '#70434a', fur:'silky', pattern:'spots', build:'normal', tail:'plume', ears:'normal' },
+    { name: 'Siberian', body: '#a98770', shade: '#5f493d', light: '#ead8c5', accent: '#d99aaa', detail: '#392a25', fur:'long', pattern:'classic', build:'giant', tail:'plume', ears:'tufted' },
+    { name: 'Ocicat', body: '#c58b4d', shade: '#75432b', light: '#f4d49b', accent: '#d99aaa', detail: '#43271d', fur:'sleek', pattern:'spots', build:'muscular', tail:'ringed', ears:'normal' },
+    { name: 'Havana Brown', body: '#80533e', shade: '#432b27', light: '#c99b79', accent: '#d99aaa', detail: '#2b1b19', fur:'sleek', pattern:'solid', build:'slim', tail:'whip', ears:'large' },
+    { name: 'Somali Fox', body: '#c77a3d', shade: '#754126', light: '#f5c58c', accent: '#d99aaa', detail: '#46271b', fur:'long', pattern:'ticked', build:'athletic', tail:'plume', ears:'tufted' },
+    { name: 'Snow Bengal', body: '#e7e0d4', shade: '#8a7b75', light: '#fff8ed', accent: '#d9a0b7', detail: '#4d4142', fur:'sleek', pattern:'rosettes', build:'athletic', tail:'ringed', ears:'normal' },
+    { name: 'Cinnamon Curl', body: '#bd7950', shade: '#74452f', light: '#f1c39b', accent: '#e4a0b5', detail: '#45291f', fur:'curly', pattern:'mackerel', build:'round', tail:'plume', ears:'normal' },
+    { name: 'Lilac Smoke', body: '#a69baa', shade: '#655d70', light: '#eee7f2', accent: '#d6a3bb', detail: '#393342', fur:'dense', pattern:'smoke', build:'cobby', tail:'thick', ears:'small' },
+    { name: 'Copper Abyssinian', body: '#bd7040', shade: '#74402a', light: '#f3c18a', accent: '#d995a0', detail: '#44261d', fur:'short', pattern:'ticked', build:'slender', tail:'long', ears:'large' },
+    { name: 'Black Smoke', body: '#383640', shade: '#171720', light: '#c5bfce', accent: '#b78ba8', detail: '#0c0b11', fur:'dense', pattern:'smoke', build:'sleek', tail:'plume', ears:'normal' },
+    { name: 'White Tiger', body: '#e8e3d9', shade: '#74717b', light: '#ffffff', accent: '#d9a0b7', detail: '#3a3942', fur:'short', pattern:'bold-stripes', build:'athletic', tail:'thick', ears:'normal' },
+    { name: 'Leopard Snow', body: '#d9d1c6', shade: '#786b70', light: '#fff8ec', accent: '#d99aaa', detail: '#40363d', fur:'sleek', pattern:'large-spots', build:'muscular', tail:'ringed', ears:'large' },
+    { name: 'Apricot Paws', body: '#e6a16c', shade: '#a85f45', light: '#ffe0b9', accent: '#e6a0b4', detail: '#61382d', fur:'plush', pattern:'mitts', build:'round', tail:'plume', ears:'small' },
+    { name: 'Blue Cream', body: '#a6a4b5', shade: '#686579', light: '#eeeaf2', accent: '#d8a1b6', detail: '#3d394c', fur:'short', pattern:'tortie', build:'normal', tail:'long', ears:'normal' },
+    { name: 'Smoke Tuxedo', body: '#484751', shade: '#1c1b25', light: '#fffdf6', accent: '#d99aaa', detail: '#0b0b11', fur:'short', pattern:'tuxedo', build:'slim', tail:'long', ears:'normal' },
+    { name: 'Silver Tabby', body: '#b7bdc5', shade: '#697585', light: '#f8fbff', accent: '#d9a0b7', detail: '#3d4653', fur:'short', pattern:'mackerel', build:'athletic', tail:'thick', ears:'normal' },
+    { name: 'Chocolate Point', body: '#e7d2b7', shade: '#80533f', light: '#fff0d8', accent: '#d79bab', detail: '#4c3028', fur:'silky', pattern:'points', build:'slim', tail:'whip', ears:'large' },
+    { name: 'Caramel Curl', body: '#d59b68', shade: '#875b3d', light: '#f7d3a7', accent: '#e2a1b4', detail: '#503425', fur:'curly', pattern:'solid', build:'round', tail:'plume', ears:'tufted' },
+    { name: 'Piebald', body: '#f2eee4', shade: '#282831', light: '#ffffff', accent: '#d995aa', detail: '#12121a', fur:'short', pattern:'piebald', build:'stocky', tail:'thick', ears:'normal' },
+    { name: 'Red Marble', body: '#c77942', shade: '#713b2b', light: '#f3c38e', accent: '#d99aaa', detail: '#45241c', fur:'short', pattern:'classic', build:'muscular', tail:'ringed', ears:'normal' },
+    { name: 'Blue Tabby', body: '#8394a8', shade: '#4b5d72', light: '#e2eaf2', accent: '#d99aaa', detail: '#2c3a4c', fur:'dense', pattern:'mackerel', build:'normal', tail:'thick', ears:'normal' },
+    { name: 'Lilac Point', body: '#e8dce0', shade: '#95879a', light: '#fff6f3', accent: '#dba4bb', detail: '#544657', fur:'silky', pattern:'points', build:'slender', tail:'plume', ears:'large' },
+    { name: 'Golden Chinchilla', body: '#d5b66c', shade: '#947239', light: '#fff0c2', accent: '#d99aaa', detail: '#5a421f', fur:'plush', pattern:'tipped', build:'round', tail:'plume', ears:'small' },
+    { name: 'Black Panther', body: '#20212a', shade: '#08090e', light: '#777f99', accent: '#8c78c7', detail: '#050509', fur:'sleek', pattern:'solid', build:'muscular', tail:'long', ears:'small' },
+    { name: 'Marble Bengal', body: '#d9a66e', shade: '#74462e', light: '#ffe0ad', accent: '#d99aaa', detail: '#442a20', fur:'sleek', pattern:'marble', build:'athletic', tail:'ringed', ears:'normal' },
+    { name: 'Vanilla Bean', body: '#e9d9bd', shade: '#a88d6d', light: '#fff4dc', accent: '#d99aaa', detail: '#62503b', fur:'soft', pattern:'freckles', build:'normal', tail:'plume', ears:'normal' },
+    { name: 'Peach Blossom', body: '#e9a88f', shade: '#ad665e', light: '#ffe0d1', accent: '#e7a0b6', detail: '#663b39', fur:'silky', pattern:'petals', build:'slim', tail:'plume', ears:'large' },
+    { name: 'Arctic Lynx', body: '#d6e0e8', shade: '#7e91a5', light: '#ffffff', accent: '#b8dff1', detail: '#43566c', fur:'double', pattern:'points', build:'large', tail:'plume', ears:'tufted' },
+    { name: 'Marshmallow', body: '#fff2e9', shade: '#d8b8bd', light: '#ffffff', accent: '#eda8c3', detail: '#795c68', fur:'plush', pattern:'solid', build:'round', tail:'plume', ears:'small' },
+    { name: 'Moss Tiger', body: '#8b9a69', shade: '#4b5c3d', light: '#d8e2b2', accent: '#dba1b4', detail: '#2f3a27', fur:'short', pattern:'bold-stripes', build:'athletic', tail:'long', ears:'tufted' },
+    { name: 'Blueberry', body: '#5b5f92', shade: '#30345d', light: '#c7caff', accent: '#b69ce5', detail: '#1d2040', fur:'soft', pattern:'galaxy', build:'slim', tail:'wispy', ears:'large' },
+    { name: 'Opal', body: '#a8c7c5', shade: '#5b858b', light: '#efffff', accent: '#e8b4d1', detail: '#31545b', fur:'silky', pattern:'iridescent', build:'slender', tail:'plume', ears:'large' },
+    { name: 'Cocoa Bean', body: '#76513f', shade: '#3e2924', light: '#c99a79', accent: '#d99aaa', detail: '#291a17', fur:'plush', pattern:'solid', build:'cobby', tail:'thick', ears:'small' },
+    { name: 'Panda', body: '#f0eee7', shade: '#25252b', light: '#ffffff', accent: '#d99aaa', detail: '#111116', fur:'short', pattern:'piebald', build:'round', tail:'short', ears:'normal' },
+    { name: 'Dune Sand', body: '#c7a77b', shade: '#806548', light: '#f1d8ad', accent: '#d99aaa', detail: '#4b3828', fur:'short', pattern:'sand', build:'slim', tail:'whip', ears:'large' },
+    { name: 'Neon Comet', body: '#5d5ab0', shade: '#30265f', light: '#e8e1ff', accent: '#ff8ac8', detail: '#1b173f', fur:'cosmic', pattern:'comet', build:'athletic', tail:'nebula', ears:'star' },
+    { name: 'Rose Quartz', body: '#d9a8b8', shade: '#986477', light: '#fff0f5', accent: '#f4c4d5', detail: '#603b4b', fur:'silky', pattern:'crystal', build:'slim', tail:'plume', ears:'large' },
+    { name: 'Storm Cloud', body: '#687887', shade: '#384957', light: '#dce7ef', accent: '#b8a4ca', detail: '#25323e', fur:'dense', pattern:'cloud', build:'stocky', tail:'thick', ears:'small' },
 ];
 
 const CAT_EVENTS = [
@@ -438,6 +475,15 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
 
 
+    if (state === 'eat') {
+        const bob=Math.abs(Math.sin(t*0.32));
+        const food=s.event==='snow-puff'?'#eaf7ff':s.rarity==='rare'?'#c9a7ff':'#e7b56e';
+        shape(['..####..','.######.','########','.######.'],15,13-Math.round(bob*2),ink);
+        shape(['..####..','.######.','########','.######.'],16,13-Math.round(bob*2),food);
+        dots([[18,12-Math.round(bob*2)],[20,14-Math.round(bob*2)]],s.light);
+        if(t%18<9)dots([[7,8],[8,7],[9,8]],s.accent);
+    }
+
     if (state === 'special') {
         const event=s.event;
         if (event==='fire'||event==='flame-dance') {
@@ -559,6 +605,7 @@ class PixelCat extends St.DrawingArea {
     }
 
     _press(event) {
+        if (event.get_button() === 3) { this.extension.dropTreat(); return Clutter.EVENT_STOP; }
         if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
         const [px0, py0] = event.get_coords();
         const [ax, ay] = this.get_transformed_position();
@@ -718,6 +765,15 @@ export default class PixelPawsExtension extends Extension {
     }
 
 
+    dropTreat() {
+        if(!this._actor||this._actor.dragging||['fall','jump','climb'].includes(this._actor.state))return;
+        const skin=SKINS[this.settings.get_int('skin')]??SKINS[0];
+        const treats={'Winter Frost':'snowflake','Christmas Elf':'candy-cane','Candy Cane':'candy-cane','Snowflake':'snowflake','Gingerbread':'gingerbread','Reindeer':'carrot','Pumpkin Jack':'pumpkin','Midnight Witch':'moon-cookie','Ghost Kitty':'spirit-cookie','Vampire Velvet':'berry','Ember Dragon':'ember-crystal','Frost Dragon':'ice-crystal','Celestial Dragon':'star-cookie','Phoenix':'sunberry','Galaxy Nebula':'stardust','Royal Gold':'golden-fish','Lunar Spirit':'moon-cookie','Sakura Blossom':'flower','Treasure Hoard':'golden-fish','Rainbow Prism':'rainbow-candy','Forest Sprite':'berry','Void Kitty':'shadow-cookie','Blueberry':'blueberry','Opal':'opal-drop','Neon Comet':'comet-candy'};
+        this._treatType=treats[skin.name]??(skin.rarity==='rare'?'rare-crystal':'fish');
+        this._treatUntil=GLib.get_monotonic_time()+2600000;
+        this._actor.state='eat';this._actor.frame=0;this._lastAction=GLib.get_monotonic_time();this._actor.queue_repaint();
+    }
+
     savePosition() {
         if (!this._actor || !this.settings) return;
         const [x, y] = this._actor.get_position();
@@ -825,6 +881,7 @@ export default class PixelPawsExtension extends Extension {
 
     _startFall() {
         this._fallVelocity = 0;
+        this._lastPhysicsTick=GLib.get_monotonic_time();
         this._climb = null;
         this._target = null;
         this._actor.state = 'fall';
@@ -853,6 +910,8 @@ export default class PixelPawsExtension extends Extension {
         if (!this._actor) return GLib.SOURCE_REMOVE;
         this._actor.frame++;
         const now = GLib.get_monotonic_time();
+        const dt=Math.max(0.008,Math.min(0.055,this._lastPhysicsTick?(now-this._lastPhysicsTick)/1000000:TICK_MS/1000));
+        this._lastPhysicsTick=now;
         if (this._actor.dragging) {
             const [dx, dy] = this._actor.get_position();
             const tx = this._actor.dragTargetX ?? dx;
@@ -920,9 +979,10 @@ export default class PixelPawsExtension extends Extension {
         }
 
         if (this._actor.state === 'jump' && this._jump) {
-            this._jump.elapsed += TICK_MS / 1000;
-            const t = Math.min(1, this._jump.elapsed / JUMP_DURATION);
-            const arc = Math.sin(Math.PI * t) * Math.min(112, Math.abs(this._jump.y1 - this._jump.y0) * 0.5 + 48);
+            this._jump.elapsed += dt;
+            const t = Math.min(1, this._jump.elapsed / Math.max(0.48,JUMP_DURATION + Math.abs(this._jump.x1-this._jump.x0)/900));
+            const hopDistance=Math.abs(this._jump.x1-this._jump.x0);
+            const arc=Math.sin(Math.PI*t)*Math.min(148,48+Math.abs(this._jump.y1-this._jump.y0)*0.45+hopDistance*0.12);
             this._actor.jumpProgress = t;
             this._actor.set_position(
                 this._jump.x0 + (this._jump.x1 - this._jump.x0) * t,
@@ -935,7 +995,7 @@ export default class PixelPawsExtension extends Extension {
                 this._lastAction = now;
             }
         } else if (this._actor.state === 'climb' && this._climb) {
-            this._climb.elapsed += TICK_MS / 1000;
+            this._climb.elapsed += dt;
             const t = Math.min(1, this._climb.elapsed / CLIMB_DURATION);
             const eased = t * t * (3 - 2 * t);
             this._actor.set_position(
@@ -950,8 +1010,8 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'fall') {
             const previousFeet = y + FOOT_OFFSET;
-            this._fallVelocity = Math.min(MAX_FALL_SPEED, (this._fallVelocity ?? 0) + GRAVITY);
-            y += this._fallVelocity;
+            this._fallVelocity = Math.min(360, (this._fallVelocity ?? 0) + 760 * dt);
+            y += this._fallVelocity * dt;
             const nextFeet = y + FOOT_OFFSET;
             const center = x + SIZE / 2;
             const landingPlatform = platforms.find(p =>
@@ -1008,6 +1068,8 @@ export default class PixelPawsExtension extends Extension {
             if (this._actor.frame >= 48) this.beginIdle();
         } else if (this._actor.state === 'special') {
             if (this._actor.frame >= 60) this.beginIdle();
+        } else if (this._actor.state === 'eat') {
+            if (this._actor.frame >= 78 || now >= (this._treatUntil ?? 0)) this.beginIdle();
         } else if (this._actor.state === 'sleep-start') {
             if(this._actor.frame>=24){this._actor.state='sleep';this._actor.frame=0;}
         } else if (this._actor.state === 'sleep') {
