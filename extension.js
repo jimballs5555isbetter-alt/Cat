@@ -857,25 +857,50 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _visibleWindows() {
-        const ws=global.workspace_manager.get_active_workspace();
-        const actors=global.get_window_actors();
-        const stack=actors.map((actor,index)=>({window:actor.meta_window,actor,index}))
-            .filter(item=>item.window&&!item.window.minimized&&item.window.get_workspace()===ws&&actorVisible(item.actor));
-        const rects=stack.map(item=>{const r=item.window.get_frame_rect();return{x:r.x,y:r.y,right:r.x+r.width,bottom:r.y+r.height,width:r.width,height:r.height,index:item.index};})
-            .filter(r=>r.width>=180&&r.height>=100);
-        const visible=[];
-        for(const r of rects){
-            let spans=[[r.x,r.right]];
-            for(const top of rects){
-                if(top.index<=r.index||top.y>r.y+3||top.bottom<=r.y+2)continue;
-                const next=[];
-                for(const [left,right] of spans){
-                    if(top.right<=left||top.x>=right)next.push([left,right]);
-                    else{if(top.x>left)next.push([left,Math.min(top.x,right)]);if(top.right<right)next.push([Math.max(top.right,left),right]);}
+        // Meta's tab list is the authoritative window stack. Window actors can
+        // report paint-invisible during normal Shell transitions, so do not use
+        // actor visibility to decide whether a real window provides a perch.
+        const ws = global.workspace_manager.get_active_workspace();
+        const stack = global.display.get_tab_list(Meta.TabList.NORMAL, ws)
+            .filter(window => window && !window.minimized() &&
+                window.get_workspace() === ws)
+            .map((window, index) => {
+                const r = window.get_frame_rect();
+                return {
+                    x: r.x, y: r.y, top: r.y,
+                    right: r.x + r.width, bottom: r.y + r.height,
+                    width: r.width, height: r.height, index,
+                };
+            })
+            .filter(r => r.width >= 180 && r.height >= 100);
+
+        const visible = [];
+        for (const r of stack) {
+            let spans = [[r.x, r.right]];
+            // The tab list is top-to-bottom: earlier windows obscure later ones.
+            for (const top of stack) {
+                if (top.index >= r.index || top.y > r.y + 3 || top.bottom <= r.y + 2)
+                    continue;
+                const next = [];
+                for (const [left, right] of spans) {
+                    if (top.right <= left || top.x >= right) {
+                        next.push([left, right]);
+                    } else {
+                        if (top.x > left) next.push([left, Math.min(top.x, right)]);
+                        if (top.right < right) next.push([Math.max(top.right, left), right]);
+                    }
                 }
-                spans=next;if(!spans.length)break;
+                spans = next;
+                if (!spans.length) break;
             }
-            for(const [left,right] of spans)if(right-left>=SIZE*0.8)visible.push({x:left,y:r.y,right,bottom:r.bottom,width:right-left,height:r.height});
+            for (const [left, right] of spans) {
+                if (right - left >= SIZE * 0.8) {
+                    visible.push({
+                        x: left, y: r.y, top: r.y, right,
+                        bottom: r.bottom, width: right - left, height: r.height,
+                    });
+                }
+            }
         }
         return visible;
     }
