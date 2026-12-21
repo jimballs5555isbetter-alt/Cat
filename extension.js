@@ -924,7 +924,10 @@ export default class PixelPawsExtension extends Extension {
             Math.abs(p.top - (target.y + FOOT_OFFSET)) <= 8 &&
             target.x + SIZE > p.x && target.x < p.right);
         const centerX = roof ? Math.max(roof.x + 4, Math.min((roof.x + roof.right)/2 - SIZE/2, roof.right - SIZE - 4)) : (target.centerX ?? target.x);
-        this._climb = { x: target.x, y0: currentY, y1: target.y, finalX: centerX, elapsed: 0 };
+        const safeEdgeX = roof
+            ? (target.x < (roof.x + roof.right) / 2 ? roof.x + 4 : roof.right - SIZE - 4)
+            : target.x;
+        this._climb = { x: target.x, y0: currentY, y1: target.y, finalX: safeEdgeX, centerX, elapsed: 0 };
         this._fallVelocity = 0;
         this._target = null;
         this._actor.facing = target.x < this._actor.get_position()[0] ? -1 : 1;
@@ -1066,9 +1069,10 @@ export default class PixelPawsExtension extends Extension {
             if (t >= 1) {
                 this._actor.set_position(this._climb.x, this._climb.y1);
                 const finalX = this._climb.finalX;
+                const centerX = this._climb.centerX;
                 this._climb = null;
                 if (finalX !== undefined && Math.abs(finalX - this._actor.get_position()[0]) > 5) {
-                    this._target = { x: finalX, y: this._actor.get_position()[1], window: true };
+                    this._target = { x: centerX ?? finalX, y: this._actor.get_position()[1], window: true };
                     this._actor.state = 'walk';
                     this._actor.frame = 0;
                 } else {
