@@ -1,0 +1,15 @@
+{
+  "uuid": "pixel-paws@jimballs5555isbetter-alt",
+  "name": "Pixel Paws",
+  "description": "A tiny animated pixel cat that explores your GNOME desktop.",
+  "version": 1,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "url": "https://github.com/jimballs5555isbetter-alt/Cat"
+}
