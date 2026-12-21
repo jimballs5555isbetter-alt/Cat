@@ -177,11 +177,7 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     cr.setOperator(0);
     cr.paint();
     cr.setOperator(2);
-
-    // Non-cat characters use a dedicated 48x40 canvas. The cat renderer and
-    // its original 24x20 artwork are intentionally left completely unchanged.
-    const W = 48, H = 40;
-    cr.scale(width / W, height / H);
+    cr.scale(width / GRID, height / GRID_HEIGHT);
 
     const palette = ANIMAL_COLORS[type] ?? ANIMAL_COLORS.dogs;
     const body = palette[index] ?? palette[0];
@@ -190,189 +186,102 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     const cream = '#fff0d8';
     const blush = '#e99b9b';
     const white = '#ffffff';
-    const highlight = '#fff4d9';
     const pixel = (x, y, color) => px(cr, x, y, color);
     const row = (y, left, right, color) => {
         for (let x = left; x <= right; x++) pixel(x, y, color);
     };
-    const rows = (data, x, y, color) => data.forEach((span, dy) => {
-        if (span) row(y + dy, x + span[0], x + span[1], color);
-    });
-    const dot = (x, y, color, size = 1) => {
-        cr.setSourceRGBA(parseInt(color.slice(1,3),16)/255,
-            parseInt(color.slice(3,5),16)/255,
-            parseInt(color.slice(5,7),16)/255, 1);
-        cr.rectangle(x, y, size, size);
-        cr.fill();
+    const rows = (data, x, y, color) => {
+        data.forEach((span, dy) => {
+            if (span) row(y + dy, x + span[0], x + span[1], color);
+        });
     };
 
     const walking = state === 'walk' || state === 'chase';
-    const bob = walking ? [0, -0.5, -1, -0.5][frame % 4] :
+    const bob = walking ? [0, -0.4, -0.8, -0.4][frame % 4] :
         (state === 'jump' || state === 'fall') ? -1 : 0;
     cr.translate(0, bob);
     if (facing < 0) {
-        cr.translate(W, 0);
+        cr.translate(GRID, 0);
         cr.scale(-1, 1);
     }
 
     if (type === 'dogs') {
-        // Golden floppy-eared puppy: curled tail, long soft body, four paws,
-        // broad muzzle and a warm cream chest.
-        const wag = Math.round(Math.sin(frame * 0.42) * 2);
-        rows([[3,7],[2,10],[1,12],[0,13],[0,13],[1,12],[2,10]], 0, 8 + wag, ink);
-        rows([[4,7],[3,9],[2,11],[1,12],[1,12],[2,11]], 0, 9 + wag, body);
-        rows([[3,5],[2,7],[1,8]], 0, 10 + wag, highlight);
-
-        // Back and belly silhouette.
-        rows([[13,29],[9,34],[7,37],[6,38],[6,38],[7,37],[9,35],[13,31]], 0, 18, ink);
-        rows([[13,29],[10,34],[8,36],[7,37],[7,37],[8,36],[10,34]], 0, 19, body);
-        rows([[12,27],[10,30],[10,32],[11,31]], 0, 25, cream);
-        rows([[18,25],[17,29],[18,32]], 0, 26, shadow);
-        rows([[23,30],[23,32],[22,34]], 0, 22, highlight);
-
-        // Head and cheek, with one floppy ear hanging down the side.
-        rows([[18,29],[14,33],[11,36],[10,37],[10,37],[11,36],[14,33],[18,30]], 0, 5, ink);
-        rows([[18,28],[15,32],[12,35],[11,36],[11,36],[12,35],[15,32]], 0, 6, body);
-        rows([[5,10],[4,11],[3,12],[3,12],[4,11],[5,10]], 0, 8, shadow);
-        rows([[5,8],[4,9],[4,10]], 0, 9, '#a96d42');
-        rows([[7,13],[6,15],[7,16]], 0, 20, cream);
-        rows([[8,13],[7,15],[8,16]], 0, 21, highlight);
-
-        // Cream muzzle, nose, friendly eye and mouth.
-        rows([[5,12],[4,13],[4,14],[5,15]], 0, 20, cream);
-        rows([[3,9],[2,10],[2,11],[3,12]], 0, 24, highlight);
-        pixel(30, 14, ink); pixel(31, 14, white);
-        rows([[3,7],[2,9],[2,10],[3,9]], 0, 29, cream);
-        pixel(34, 17, ink);
-        pixel(33, 19, shadow); pixel(34, 20, shadow);
-        pixel(29, 19, blush); pixel(30, 20, blush);
-
-        // Four short legs and rounded paws.
-        rows([[4,8],[4,8],[4,8],[5,9]], 0, 29, ink);
-        rows([[5,8],[5,8],[5,8]], 0, 30, body);
-        rows([[4,8],[4,8],[5,9]], 0, 34, ink);
-        rows([[5,8],[5,8]], 0, 35, body);
-        rows([[4,8],[4,8],[5,9]], 0, 17, ink);
-        rows([[5,8],[5,8]], 0, 18, body);
-        rows([[4,8],[4,8],[5,9]], 0, 23, ink);
-        rows([[5,8],[5,8]], 0, 24, body);
-        rows([[5,9],[5,9]], 0, 35, cream);
-        rows([[5,9],[5,9]], 0, 18, cream);
-        rows([[5,9],[5,9]], 0, 25, cream);
-        rows([[5,9],[5,9]], 0, 30, cream);
-
-        // Collar and little gold tag.
-        row(25, 20, 29, '#8b3542');
-        row(26, 21, 28, '#c84d55');
-        pixel(25, 27, '#f2c65c'); pixel(26, 28, '#f2c65c');
+        // Compact side-facing puppy: distinct head, floppy ear, muzzle and four paws.
+        rows([[7,16],[5,18],[4,19],[3,20],[2,20],[2,19],[3,18],[5,17]], 0, 5, ink);
+        rows([[7,15],[5,17],[4,18],[3,19],[2,19],[2,18],[3,17],[5,16]], 0, 5, body);
+        rows([[8,12],[7,13],[6,13],[6,12]], 0, 5, shadow);
+        rows([[9,15],[8,17],[8,18]], 0, 7, cream);
+        // Ears and muzzle.
+        rows([[5,8],[4,9],[4,10],[5,10],[6,9]], 0, 6, shadow);
+        rows([[8,13],[8,16],[9,17]], 0, 5, cream);
+        pixel(16, 8, ink); pixel(17, 8, white);
+        pixel(20, 10, ink);
+        pixel(18, 12, blush); pixel(19, 12, blush);
+        // Legs are kept inside the 20-pixel canvas.
+        rows([[4,7],[4,7]], 0, 15, ink);
+        rows([[5,6],[5,6]], 0, 15, cream);
+        rows([[11,13],[11,13]], 0, 15, ink);
+        rows([[12,12],[12,12]], 0, 15, cream);
+        // Tail.
+        rows([[18,20],[19,21],[18,20]], 0, 8, body);
+    } else if (type === 'mushrooms') {
+        // Preserve the existing mushroom silhouette; only refine cap shine, spots and stem shading.
+        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[1,22],[3,20]], 0, 2, ink);
+        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[1,22]], 0, 1, body);
+        rows([[5,10],[4,11],[3,12]], 0, 2, cream);
+        pixel(6, 5, cream); pixel(7, 4, cream);
+        pixel(17, 4, cream); pixel(18, 5, cream);
+        // Stem.
+        rows([[8,15],[8,15],[7,16],[7,16],[7,16],[6,17],[6,17],[6,17]], 0, 10, ink);
+        rows([[9,14],[9,14],[8,15],[8,15],[8,15],[7,16],[7,16]], 0, 10, cream);
+        rows([[14,15],[14,15],[13,15]], 0, 11, shadow);
+        // Face and little rosy cheeks.
+        pixel(9, 15, ink); pixel(10, 15, white);
+        pixel(15, 15, ink); pixel(16, 15, white);
+        pixel(11, 17, blush); pixel(12, 17, blush);
+        pixel(13, 17, blush); pixel(8, 16, blush); pixel(17, 16, blush);
     } else if (type === 'hamsters') {
-        // Round front-facing hamster with plush cheeks and a white belly bib.
-        rows([[12,23],[8,28],[5,31],[3,33],[2,34],[1,35],[1,35],[2,34],
-              [3,33],[5,31],[8,28],[12,23]], 0, 8, ink);
-        rows([[12,23],[9,27],[6,30],[4,32],[3,33],[2,34],[2,34],
-              [3,33],[4,32],[6,30],[9,27]], 0, 9, body);
-        rows([[7,13],[6,14],[6,14],[7,13]], 0, 5, shadow);
-        rows([[5,10],[5,10],[6,9]], 0, 6, blush);
-        rows([[7,13],[6,14],[6,14],[7,13]], 0, 27, shadow);
-        rows([[5,10],[5,10],[6,9]], 0, 28, blush);
-
-        // Soft cream face mask and belly.
-        rows([[10,25],[8,27],[7,28],[7,28],[8,27],[10,25]], 0, 17, cream);
-        rows([[9,24],[8,25],[8,25],[9,24]], 0, 27, highlight);
-        rows([[5,11],[4,12],[4,12],[5,11]], 0, 12, cream);
-        rows([[5,11],[4,12],[4,12],[5,11]], 0, 25, cream);
-
-        // Tiny eyes, pink nose, smile and whisker freckles.
-        pixel(15, 18, ink); pixel(16, 18, white);
-        pixel(30, 18, ink); pixel(31, 18, white);
-        pixel(22, 22, '#bd7378'); pixel(23, 22, blush);
-        pixel(22, 24, ink); pixel(23, 24, ink);
-        pixel(21, 25, ink); pixel(24, 25, ink);
-        pixel(11, 22, shadow); pixel(13, 24, shadow);
-        pixel(34, 22, shadow); pixel(32, 24, shadow);
-        pixel(18, 28, blush); pixel(19, 29, blush);
-        pixel(27, 28, blush); pixel(28, 29, blush);
-
-        // Little tucked feet and warm highlights.
-        rows([[5,11],[4,12],[4,12]], 0, 32, ink);
-        rows([[6,10],[5,11]], 0, 33, cream);
-        rows([[5,11],[4,12],[4,12]], 0, 32, ink);
-        rows([[6,10],[5,11]], 0, 33, cream);
-        rows([[2,5],[2,5]], 0, 35, blush);
-        rows([[2,5],[2,5]], 0, 35, blush);
-        pixel(12, 14, highlight); pixel(13, 13, highlight);
-        pixel(34, 14, highlight); pixel(35, 15, highlight);
-    } else if (type === 'fish') {
-        // Bright blue aquarium fish, swimming side-on with a forked tail.
-        const fin = Math.round(Math.sin(frame * 0.45) * 1);
-        // Tail fin behind the body.
-        rows([[4,9],[3,11],[2,13],[1,14],[0,14],[1,13],[2,11],[3,9]], 0, 15 + fin, ink);
-        rows([[4,8],[3,10],[2,12],[1,13],[1,13],[2,11],[3,9]], 0, 16 + fin, '#2676b2');
-        rows([[3,7],[2,9],[1,11]], 0, 17 + fin, '#72c8ed');
-
-        // Main fish silhouette and belly.
-        rows([[13,27],[9,32],[6,35],[4,37],[3,38],[3,38],[4,37],
-              [6,35],[9,32],[13,27]], 0, 8, ink);
-        rows([[13,26],[10,31],[7,34],[5,36],[4,37],[4,37],
-              [5,36],[7,34],[10,31]], 0, 9, '#2788c7');
-        rows([[8,24],[6,27],[5,29],[6,31],[8,33]], 0, 16, '#e8f5f5');
-        rows([[5,13],[4,16],[4,18]], 0, 10, '#66c8eb');
-        rows([[4,12],[3,15],[3,17]], 0, 11, '#9ce3f5');
-
-        // Dorsal and lower fins.
-        rows([[5,15],[4,18],[3,20],[2,22],[3,21]], 0, 5, ink);
-        rows([[5,14],[4,17],[3,19],[3,21]], 0, 6, '#1d6ca8');
-        rows([[4,14],[3,17],[3,19]], 0, 7, '#71c9eb');
-        rows([[4,14],[3,17],[3,19],[4,17]], 0, 27, ink);
-        rows([[3,14],[2,17],[2,19]], 0, 28, '#1d6ca8');
-
-        // Face, gill and scales.
-        pixel(29, 17, ink); pixel(30, 17, white);
-        rows([[2,3],[2,3],[2,3],[2,3]], 0, 17, '#1b6599');
-        pixel(21, 15, '#8bdaf2'); pixel(24, 19, '#8bdaf2');
-        pixel(19, 24, '#8bdaf2'); pixel(26, 24, '#8bdaf2');
-        pixel(34, 23, '#d7f5fa'); pixel(35, 22, '#d7f5fa');
-        pixel(13, 20, '#f1faff'); pixel(14, 21, '#f1faff');
-        pixel(37, 20, '#f1faff'); pixel(38, 21, '#f1faff');
-        pixel(33, 26, '#d7f5fa'); pixel(35, 27, '#d7f5fa');
+        // Small round hamster with separate ears, cheek pouches and tiny feet.
+        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[0,23],[1,22],[2,21],[3,20],[5,18],[8,15]], 0, 3, ink);
+        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[0,23],[1,22],[2,21],[3,20],[5,18]], 0, 2, body);
+        // Ears.
+        rows([[7,9],[6,10]], 0, 2, shadow);
+        rows([[7,9],[6,10]], 0, 3, blush);
+        rows([[15,17],[14,18]], 0, 2, shadow);
+        rows([[15,17],[14,18]], 0, 3, blush);
+        // Cream face and belly patches.
+        rows([[8,15],[7,16],[7,16],[8,15],[9,14]], 0, 10, cream);
+        pixel(7, 10, cream); pixel(8, 11, cream);
+        pixel(16, 10, cream); pixel(15, 11, cream);
+        // Eyes, nose, whisker dots and feet.
+        pixel(8, 8, ink); pixel(9, 8, white);
+        pixel(15, 8, ink); pixel(16, 8, white);
+        pixel(11, 12, ink); pixel(12, 12, blush); pixel(13, 12, blush);
+        pixel(6, 13, blush); pixel(7, 14, blush);
+        pixel(17, 13, blush); pixel(18, 14, blush);
+        rows([[7,9],[15,17]], 0, 17, ink);
+        rows([[7,8],[16,17]], 0, 18, cream);
     } else {
-        // Scarlet toadstool: broad red cap, cream spots, shaded stem and face.
-        rows([[9,25],[5,29],[3,31],[1,33],[0,34],[0,34],[0,34],
-              [1,33],[3,31],[5,29],[9,25]], 0, 4, ink);
-        rows([[9,25],[6,28],[4,30],[2,32],[1,33],[1,33],
-              [1,33],[2,32],[4,30],[6,28]], 0, 5, '#c94149');
-        rows([[7,22],[5,24],[4,26]], 0, 7, '#ef7770');
-        rows([[4,9],[3,11],[3,12]], 0, 7, '#fff0d8');
-        rows([[3,8],[2,9],[2,10]], 0, 16, '#fff0d8');
-        rows([[4,8],[3,10],[3,11]], 0, 25, '#fff0d8');
-        rows([[3,7],[2,9],[2,10]], 0, 32, '#fff0d8');
-
-        // Stem, slightly flared at the foot.
-        rows([[9,25],[7,27],[6,28],[6,28],[6,28],[7,27],[8,26]], 0, 20, ink);
-        rows([[9,24],[8,25],[7,27],[7,27],[7,27],[8,26]], 0, 21, '#f1dfc2');
-        rows([[3,7],[3,7],[3,7]], 0, 24, '#d0b99b');
-        rows([[2,6],[2,6]], 0, 30, '#fff0d8');
-        rows([[4,8],[3,9]], 0, 34, '#d0b99b');
-
-        // Friendly face tucked under the cap.
-        pixel(15, 27, ink); pixel(16, 27, white);
-        pixel(29, 27, ink); pixel(30, 27, white);
-        pixel(22, 30, '#bd7378'); pixel(23, 30, blush);
-        pixel(21, 32, ink); pixel(22, 33, ink); pixel(23, 33, ink); pixel(24, 32, ink);
-        rows([[2,4],[2,4]], 0, 29, blush);
-        rows([[2,4],[2,4]], 0, 29, blush);
-        pixel(12, 14, '#ffaaa0'); pixel(13, 13, '#ffaaa0');
-        pixel(34, 14, '#ffaaa0'); pixel(35, 13, '#ffaaa0');
+        // Side-view fish with a clear tail, body, top/bottom fins and gill.
+        rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18],[14,16]], 0, 5, ink);
+        rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18]], 0, 4, body);
+        // Tail fork.
+        rows([[2,5],[3,6],[4,6],[3,6],[2,5]], 0, 7, ink);
+        rows([[3,5],[4,6],[5,6],[4,6]], 0, 7, shadow);
+        // Fins.
+        rows([[11,14],[10,15],[11,14]], 0, 2, shadow);
+        rows([[11,14],[10,15],[11,14]], 0, 13, shadow);
+        // Face, gill and scales.
+        pixel(17, 7, ink); pixel(18, 7, white);
+        rows([[12,13],[12,13],[12,13]], 0, 7, shadow);
+        pixel(10, 7, cream); pixel(10, 8, cream);
+        pixel(7, 7, cream); pixel(8, 8, cream);
     }
 
     if (state === 'sleep' || state === 'sleep-start') {
-        // Small closed-eye marks; the main character silhouette remains intact.
-        if (type === 'fish') {
-            row(18, 28, 30, ink);
-        } else {
-            row(19, 14, 16, ink);
-            row(19, 29, 31, ink);
-        }
+        // Closed eyes are a small state change, not a second face.
+        pixel(type === 'mushrooms' ? 9 : 8, 8, ink);
+        pixel(type === 'mushrooms' ? 15 : 15, 8, ink);
     }
 
     cr.restore();
