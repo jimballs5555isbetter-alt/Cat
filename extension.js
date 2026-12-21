@@ -132,9 +132,14 @@ class PixelCat extends St.DrawingArea {
         this.dragging = false;
         this.hovered = false;
         this.jumpProgress = 0;
-        this.set_draw_func((_area, cr, width, height) => drawCat(
-            cr, width, height, this.state, this.frame,
-            this.extension.settings.get_int('skin'), this.facing, this.jumpProgress));
+        this.connect('repaint', area => {
+            const cr = area.get_context();
+            const [width, height] = area.get_surface_size();
+            drawCat(
+                cr, width, height, this.state, this.frame,
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress);
+            area.release_context(cr);
+        });
         this.connect('button-press-event', (_a, event) => this._press(event));
         this.connect('button-release-event', (_a, event) => this._release(event));
         this.connect('motion-event', (_a, event) => this._motion(event));
