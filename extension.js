@@ -112,6 +112,8 @@ const SKINS = [
     { name: 'Neon Comet', body: '#5d5ab0', shade: '#30265f', light: '#e8e1ff', accent: '#ff8ac8', detail: '#1b173f', fur:'cosmic', pattern:'comet', build:'athletic', tail:'nebula', ears:'star' },
     { name: 'Rose Quartz', body: '#d9a8b8', shade: '#986477', light: '#fff0f5', accent: '#f4c4d5', detail: '#603b4b', fur:'silky', pattern:'crystal', build:'slim', tail:'plume', ears:'large' },
     { name: 'Storm Cloud', body: '#687887', shade: '#384957', light: '#dce7ef', accent: '#b8a4ca', detail: '#25323e', fur:'dense', pattern:'cloud', build:'stocky', tail:'thick', ears:'small' },
+    // Original grey mackerel tabby palette inspired by classic 8-bit cat art.
+    { name: 'Pixel Grey Tabby', body: '#aeb7c2', shade: '#687586', light: '#eef2f5', accent: '#d99aaa', detail: '#3d4653', fur:'short', pattern:'mackerel', build:'normal', tail:'thick', ears:'normal' },
 ];
 
 const CAT_EVENTS = [
