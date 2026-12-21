@@ -974,7 +974,14 @@ export default class PixelPawsExtension extends Extension {
 
     _startJump(target) {
         const [x, y] = this._actor.get_position();
-        this._jump = { x0: x, y0: y, x1: target.x, y1: target.y, elapsed: 0 };
+        const dx = target.x - x;
+        const dy = target.y - y;
+        const gravity = 1100;
+        const apexHeight = Math.max(72, Math.min(168, 72 + Math.abs(dx) * 0.10 + Math.max(0, -dy) * 0.42));
+        const initialVy = -Math.sqrt(2 * gravity * apexHeight);
+        const discriminant = Math.max(1, initialVy * initialVy + 2 * gravity * dy);
+        const duration = Math.max(0.42, (-initialVy + Math.sqrt(discriminant)) / gravity);
+        this._jump = { x0: x, y0: y, x1: target.x, y1: target.y, elapsed: 0, duration, initialVy, gravity };
         this._actor.jumpProgress = 0;
         this._actor.state = 'jump';
         this._actor.frame = 0;
@@ -1055,13 +1062,13 @@ export default class PixelPawsExtension extends Extension {
 
         if (this._actor.state === 'jump' && this._jump) {
             this._jump.elapsed += dt;
-            const t = Math.min(1, this._jump.elapsed / Math.max(0.48,JUMP_DURATION + Math.abs(this._jump.x1-this._jump.x0)/900));
-            const hopDistance=Math.abs(this._jump.x1-this._jump.x0);
-            const arc=Math.sin(Math.PI*t)*Math.min(148,48+Math.abs(this._jump.y1-this._jump.y0)*0.45+hopDistance*0.12);
+            const t = Math.min(1, this._jump.elapsed / this._jump.duration);
+            const elapsed = Math.min(this._jump.elapsed, this._jump.duration);
+            const vertical = this._jump.initialVy * elapsed + 0.5 * this._jump.gravity * elapsed * elapsed;
             this._actor.jumpProgress = t;
             this._actor.set_position(
                 this._jump.x0 + (this._jump.x1 - this._jump.x0) * t,
-                this._jump.y0 + (this._jump.y1 - this._jump.y0) * t - arc);
+                this._jump.y0 + vertical);
             if (t >= 1) {
                 this._actor.set_position(this._jump.x1, this._jump.y1);
                 this._jump = null;
