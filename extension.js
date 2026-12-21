@@ -40,87 +40,126 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     cr.paint();
     cr.setOperator(2);
     cr.scale(width / GRID, height / GRID);
+
     const s = SKINS[skinIndex] ?? SKINS[0];
-    let bob = 0, squash = 1, stretch = 1;
-    if (state === 'walk') bob = [0, -0.25, -0.6, -0.25, 0, 0][frame % 6];
-    if (state === 'jump') {
-        stretch = 1 + Math.sin(Math.PI * jumpProgress) * 0.24;
-        squash = 1 - Math.sin(Math.PI * jumpProgress) * 0.10;
-    }
-    if (state === 'land') squash = [0.78, 0.88, 0.96, 1][Math.min(frame, 3)];
-    if (state === 'sleep') squash = 0.95 + Math.sin(frame * 0.15) * 0.025;
-    if (state === 'wake') stretch = [0.82, 0.92, 1.08, 1.02, 1][Math.min(frame, 4)];
-    if (state === 'idle' || state === 'curious') bob = Math.sin(frame * 0.12) * 0.12;
+    const t = frame;
+    const walk = state === 'walk';
+    const sleeping = state === 'sleep';
+    const grooming = state === 'groom';
+    const jumping = state === 'jump';
+    const landing = state === 'land';
+
+    let bob = 0;
+    let squash = 1;
+    let stretch = 1;
+    if (walk) bob = [0, -0.25, -0.6, -0.25][t % 4];
+    else if (jumping) {
+        stretch = 1 + Math.sin(Math.PI * jumpProgress) * 0.20;
+        squash = 1 - Math.sin(Math.PI * jumpProgress) * 0.08;
+    } else if (landing) squash = [0.78, 0.88, 0.96, 1][Math.min(t, 3)];
+    else if (sleeping) bob = Math.sin(t * 0.16) * 0.10;
+    else bob = Math.sin(t * 0.12) * 0.10;
 
     cr.translate(8, 8 + bob);
     cr.scale(facing < 0 ? -1 : 1, 1);
     cr.scale(1 / squash, stretch);
     cr.translate(-8, -8);
 
-    const wag = state === 'sleep' ? 0 : Math.round(Math.sin(frame * (state === 'walk' ? 0.9 : 0.22)) * 1.5);
-    [[3, 9], [2, 8], [2, 7 - wag], [3, 6 - wag], [4, 6 - wag]].forEach(([x, y]) => px(cr, x, y, s.shade));
-    px(cr, 2, 7 - wag, s.body);
+    // Tail: a separate, visibly swishing shape rather than a hamster-like nub.
+    const swish = sleeping ? 0 : Math.round(Math.sin(t * (walk ? 0.75 : 0.20)) * 1.3);
+    const tail = [[12,11],[13,11],[14,10 + swish],[14,9 + swish],[13,8 + swish]];
+    tail.forEach(([x,y], i) => px(cr, x, y, i < 2 ? s.shade : s.body));
+    px(cr, 13, 8 + swish, s.light);
 
-    [[5, 3], [5, 2], [6, 3], [10, 3], [10, 2], [11, 3]].forEach(([x, y]) => px(cr, x, y, s.shade));
-    [[6, 3], [10, 3]].forEach(([x, y]) => px(cr, x, y, s.accent));
-
-    const rows = [
+    // Body and haunches.
+    const bodyRows = [
+        '.....######.....',
         '....########....',
         '...##########...',
-        '..############..',
-        '..############..',
-        '..############..',
-        '..############..',
         '...##########...',
-        '....########....',
+        '...##########...',
     ];
-    rows.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') px(cr, rx, ry + 4, s.body);
+    bodyRows.forEach((row, ry) => [...row].forEach((c, rx) => {
+        if (c === '#') px(cr, rx, ry + 8, s.body);
     }));
+    // Back and chest shading gives the body a feline shape.
+    [[4,10],[4,11],[5,12],[6,12],[9,12],[10,12],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    [[7,10],[8,10],[7,11],[8,11]].forEach(([x,y]) => px(cr,x,y,s.light));
 
-    [[7, 10], [8, 10], [9, 10], [6, 8], [10, 8]].forEach(([x, y], i) =>
-        px(cr, x, y, i < 3 ? s.light : s.accent));
-    const blink = state === 'sleep' || (frame % 37 >= 35 && state !== 'wake');
-    [[6, 7], [10, 7]].forEach(([x, y]) => px(cr, x, y, blink ? s.detail : '#25202b'));
-    if (!blink) [[6, 6], [10, 6]].forEach(([x, y]) => px(cr, x, y, s.light));
-    px(cr, 8, 9, s.accent);
-    px(cr, 7, 9, s.light);
-    px(cr, 9, 9, s.light);
+    // Pointed ears and head silhouette.
+    const head = [
+        '...#......#.....',
+        '..###....###....',
+        '..####..####....',
+        '..##########....',
+        '..##########....',
+        '..##########....',
+        '..##########....',
+        '...########.....',
+    ];
+    head.forEach((row, ry) => [...row].forEach((c, rx) => {
+        if (c === '#') px(cr, rx, ry + 2, s.body);
+    }));
+    // Ear interiors, with a tiny tuft between the ears.
+    [[3,4],[4,3],[11,3],[12,4]].forEach(([x,y]) => px(cr,x,y,s.accent));
+    [[7,3],[8,2],[9,3]].forEach(([x,y]) => px(cr,x,y,s.light));
+    // Ear tips and cheek shading.
+    [[3,5],[12,5],[4,9],[11,9]].forEach(([x,y]) => px(cr,x,y,s.shade));
 
-    // Small signature markings distinguish the individual skins.
-    if (skinIndex === 0 || skinIndex === 9)
-        [[5, 5], [6, 4], [10, 4], [11, 5]].forEach(([x, y]) => px(cr, x, y, s.detail));
-    if (skinIndex === 8)
-        [[7, 5], [8, 5], [9, 5], [8, 6]].forEach(([x, y]) => px(cr, x, y, s.light));
-    if (skinIndex === 7 || skinIndex === 3)
-        [[5, 5], [11, 5], [8, 4]].forEach(([x, y]) => px(cr, x, y, s.accent));
-
-    if (state === 'walk') {
-        const poses = [
-            [[5, 12], [6, 13], [9, 13], [10, 12]],
-            [[5, 13], [6, 12], [9, 12], [10, 13]],
-            [[4, 12], [6, 13], [9, 13], [11, 12]],
-            [[5, 13], [6, 12], [9, 12], [10, 13]],
-            [[5, 12], [6, 13], [9, 13], [10, 12]],
-            [[4, 13], [6, 12], [9, 12], [11, 13]],
-        ];
-        poses[frame % 6].forEach(([x, y]) => px(cr, x, y, s.shade));
-    } else if (state === 'jump') {
-        [[5, 12], [6, 13], [9, 13], [10, 12]].forEach(([x, y]) => px(cr, x, y, s.shade));
+    // Face: expressive eyes, muzzle, nose and whiskers.
+    const blink = sleeping || (t % 96 >= 92 && t % 96 <= 94);
+    if (blink) {
+        [[5,7],[6,7],[9,7],[10,7]].forEach(([x,y]) => px(cr,x,y,s.detail));
     } else {
-        [[5, 12], [6, 12], [9, 12], [10, 12]].forEach(([x, y]) => px(cr, x, y, s.shade));
+        [[5,7],[6,7],[9,7],[10,7]].forEach(([x,y]) => px(cr,x,y,'#211923'));
+        [[6,6],[10,6]].forEach(([x,y]) => px(cr,x,y,s.light));
     }
-    if (state === 'sleep') {
-        px(cr, 13, 2 + (Math.floor(frame / 8) % 2), s.light);
-        px(cr, 14, 1 + (Math.floor(frame / 8) % 2), s.light);
+    [[7,8],[8,8]].forEach(([x,y]) => px(cr,x,y,s.light));
+    px(cr,8,8,s.accent);
+    [[7,9],[9,9]].forEach(([x,y]) => px(cr,x,y,s.detail));
+    // Whiskers animate subtly when curious.
+    const whisker = state === 'curious' ? (t % 2) : 0;
+    [[2,8],[3,8],[1,9 + whisker],[2,9 + whisker],[12,8],[13,8],[13,9 + whisker],[14,9 + whisker]]
+        .forEach(([x,y]) => px(cr,x,y,s.light));
+
+    // Four paws; the front paws alternate during walking.
+    if (walk) {
+        const poses = [
+            [[4,13],[5,14],[9,14],[10,13]],
+            [[4,14],[5,13],[9,13],[10,14]],
+            [[4,13],[5,14],[9,14],[10,13]],
+            [[4,14],[5,13],[9,13],[10,14]],
+        ];
+        poses[t % 4].forEach(([x,y]) => px(cr,x,y,s.shade));
+    } else if (jumping) {
+        [[4,11],[5,12],[10,12],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    } else {
+        [[4,13],[5,13],[10,13],[11,13]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    }
+
+    // Grooming: one paw repeatedly reaches the cheek.
+    if (grooming && Math.floor(t / 7) % 2 === 0) {
+        [[10,9],[11,8],[11,7]].forEach(([x,y]) => px(cr,x,y,s.light));
+    }
+    if (state === 'drag') {
+        [[3,6],[12,6]].forEach(([x,y]) => px(cr,x,y,s.accent));
+    }
+    if (sleeping) {
+        const z = Math.floor(t / 9) % 3;
+        px(cr,13,3 - z,s.light);
+        px(cr,14,2 - z,s.light);
     }
     if (state === 'curious') {
-        px(cr, 12, 5, s.light);
-        px(cr, 13, 4, s.light);
+        px(cr,12,2,s.accent);
+        px(cr,13,1,s.light);
+    }
+    if (jumping) {
+        // Small motion streaks make the leap read clearly.
+        px(cr,2,11,s.light);
+        px(cr,3,12,s.light);
     }
     cr.restore();
 }
-
 const PixelCat = GObject.registerClass(
 class PixelCat extends St.DrawingArea {
     _init(extension) {
@@ -327,6 +366,8 @@ export default class PixelPawsExtension extends Extension {
             if (this._actor.frame >= 5) this.beginIdle();
         } else if (this._actor.state === 'wake') {
             if (this._actor.frame >= 18) this.beginIdle();
+        } else if (this._actor.state === 'groom') {
+            if (this._actor.frame >= 48) this.beginIdle();
         } else if (this._actor.state === 'sleep') {
             if (idleFor > 18 + Math.random() * 18) {
                 this._actor.state = 'wake';
@@ -335,7 +376,12 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'idle' && !this._actor.hovered &&
             this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
-            if (Math.random() < 0.3) {
+            const idleChoice = Math.random();
+            if (idleChoice < 0.18) {
+                this._actor.state = 'groom';
+                this._actor.frame = 0;
+                this._lastAction = now;
+            } else if (idleChoice < 0.38) {
                 this._actor.state = 'sleep';
                 this._actor.frame = 0;
                 this._lastAction = now;
