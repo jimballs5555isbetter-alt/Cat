@@ -322,6 +322,7 @@ class ThoughtBubble extends St.BoxLayout {
         this.visible = Boolean(kind);
         if (!kind) return;
 
+        this._icon.gicon = null;
         if (kind === 'chatgpt') {
             if (this._chatIcon) this._icon.gicon = this._chatIcon;
             else this._icon.icon_name = 'applications-science-symbolic';
@@ -480,7 +481,7 @@ export default class PixelPawsExtension extends Extension {
     _positionThoughtBubble() {
         if (!this._actor || !this._thoughtBubble) return;
         const [x,y] = this._actor.get_position();
-        this._thoughtBubble.set_position(x + 30, y - 34);
+        this._thoughtBubble.set_position(x + SIZE / 2 - 58, y - 48);
 
     }
 
