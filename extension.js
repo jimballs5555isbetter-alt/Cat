@@ -92,7 +92,7 @@ function px(cr, x, y, color) {
     cr.fill();
 }
 
-function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false) {
+function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false, fatness = 'average', snowStage = '') {
     cr.save();
     cr.setOperator(0);
     cr.paint();
@@ -138,6 +138,8 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         });
         if (s.tail === 'plume' || s.tail === 'thick')
             dots([[19,9],[20,9],[21,10]],s.light);
+        const bodyWidth = fatness === 'skinny' ? 0.84 : fatness === 'fat' ? 1.18 : 1;
+        cr.save(); cr.translate(12, 0); cr.scale(bodyWidth, 1); cr.translate(-12, 0);
 
         shape([
             '.....############...',
@@ -157,6 +159,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         ],3,11+breath,s.body);
         dots([[8,14+breath],[9,14+breath],[10,14+breath],
               [13,14+breath],[14,14+breath],[15,14+breath]],s.light);
+        cr.restore();
 
         // Head rests sideways against the front paws, with two small ears.
         shape([
@@ -220,6 +223,8 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     if (s.tail === 'plume') dots([[17,7+tailSwing],[18,7+tailSwing]],s.light);
 
     // Main seated silhouette: distinct neck, chest, haunches and two front paws.
+    const bodyWidth = fatness === 'skinny' ? 0.84 : fatness === 'fat' ? 1.18 : 1;
+    cr.save(); cr.translate(12, 0); cr.scale(bodyWidth, 1); cr.translate(-12, 0);
     shape([
         '......########......',
         '....############....',
@@ -276,6 +281,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[9,10],[13,10],[17,12]],s.light);
     if (s.pattern === 'holly') dots([[16,10],[17,10],[17,9]],s.accent);
     if (s.pattern === 'pumpkin') dots([[10,10],[11,10],[12,10],[13,10]],s.light);
+    cr.restore();
 
     // Head is a compact cat head with tall ears and a softer cheek shape.
     shape([
@@ -332,6 +338,10 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         pxAt(12,8,s.accent);
     }
 
+    // Separate little front toes and rear feet make the paws read as cat paws.
+    dots([[8,17],[9,17],[10,17],[14,17],[15,17],[16,17]],s.light);
+    dots([[8,18],[10,18],[14,18],[16,18]],s.shade);
+
     // Music headphones sit around the ears without hiding the expression.
     if (musicPlaying) {
         dots([[5,3],[5,2],[6,1],[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,2]],'#252532');
@@ -360,8 +370,26 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[8,6],[9,7],[15,7],[16,6]],s.detail);
         pxAt(12,9,s.detail);
     }
-    if (walking && t % 6 < 3) dots([[8,18],[15,18]],s.light);
-    if (jumping) dots([[6,16],[18,16]],s.light);
+    if (walking && t % 6 < 3) dots([[7,18],[8,18],[15,18],[16,18]],s.light);
+    if (state === 'jump') {
+        const tucked = jumpProgress < 0.62;
+        const pawY = tucked ? 15 : 17;
+        dots([[7,pawY],[8,pawY+1],[9,pawY+1],[15,pawY+1],[16,pawY+1],[17,pawY]],s.body);
+        dots([[8,pawY+2],[16,pawY+2]],s.light);
+    } else if (state === 'fall') {
+        dots([[5,16],[6,17],[7,18],[18,16],[19,17],[20,18]],s.body);
+        dots([[6,19],[19,19]],s.light);
+    }
+
+    if (snowStage === 'cloud') {
+        shape(['...####...','..######..','.########.','..######..'],7,0,'#eaf5ff');
+        dots([[9,4],[12,4],[15,4]],'#ffffff');
+    } else if (snowStage === 'covered') {
+        shape(['....########....','..############..','.##############.','..############..'],4,7,'#eaf5ff');
+        dots([[6,8],[9,7],[13,8],[16,7],[18,9]],'#ffffff');
+    } else if (snowStage === 'shake') {
+        dots([[3,7],[5,5],[8,4],[16,5],[19,7],[21,9],[6,12],[18,13]],'#eaf5ff');
+    }
 
     if (dragging && grabPoint) {
         const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
@@ -389,20 +417,7 @@ class ThoughtBubble extends St.BoxLayout {
         this.add_child(this._icon);
         this.add_child(this._label);
 
-        // Prefer the installed ChatGPT desktop/PWA icon so the bubble uses the
-        // exact icon already registered on this desktop, rather than a hand-drawn mark.
         this._chatIcon = null;
-        try {
-            const apps = Gio.AppInfo.get_all();
-            const chatApp = apps.find(app => {
-                const name = (app.get_name?.() ?? '').toLowerCase();
-                const id = (app.get_id?.() ?? '').toLowerCase();
-                return name.includes('chatgpt') || id.includes('chatgpt');
-            });
-            this._chatIcon = chatApp?.get_icon?.() ?? null;
-        } catch (e) {
-            this._chatIcon = null;
-        }
     }
 
     setKind(kind) {
@@ -412,11 +427,7 @@ class ThoughtBubble extends St.BoxLayout {
         if (!kind) return;
 
         this._icon.gicon = null;
-        if (kind === 'chatgpt') {
-            if (this._chatIcon) this._icon.gicon = this._chatIcon;
-            else this._icon.icon_name = 'applications-science-symbolic';
-            this._label.text = 'ChatGPT';
-        } else if (kind === 'music') {
+        if (kind === 'music') {
             this._icon.icon_name = 'audio-x-generic-symbolic';
             this._label.text = 'Music';
         } else if (kind === 'sleep') {
@@ -446,7 +457,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying);
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '');
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -470,6 +481,7 @@ class PixelCat extends St.DrawingArea {
         const [ax, ay] = this.get_transformed_position();
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
         this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
+        if (this.state === 'sleep') this.extension._sleepUntil = 0;
         this.dragging = true;
         this.dragTargetX = ax;
         this.dragTargetY = ay;
@@ -508,6 +520,10 @@ export default class PixelPawsExtension extends Extension {
     enable() {
         this.settings = this.getSettings();
         this._lastAction = GLib.get_monotonic_time();
+        this._sleepUntil = 0;
+        this._snowStage = '';
+        this._snowEventUntil = 0;
+        this._lastSnowCheck = this._lastAction;
         this._actor = new PixelCat(this);
         this._thoughtBubble = new ThoughtBubble();
         Main.layoutManager.addChrome(this._thoughtBubble, { affectsStruts: false, trackFullscreen: false });
@@ -604,19 +620,7 @@ export default class PixelPawsExtension extends Extension {
         }
     }
 
-    _checkFocusedApp(now) {
-        const win = global.display.focus_window;
-        const title = (win?.get_title?.() ?? '').toLowerCase();
-        const wmClass = (win?.get_wm_class?.() ?? '').toLowerCase();
-        const token = String(win) + '|' + title + '|' + wmClass;
-        if (token === this._lastFocusToken) return;
-        this._lastFocusWindow = win;
-        this._lastFocusToken = token;
-        if (title.includes('chatgpt') || wmClass.includes('chatgpt')) {
-            this._thoughtUntil = now + 3000000;
-            this._thoughtKind = 'chatgpt';
-        }
-    }
+    _checkFocusedApp(_now) { /* ChatGPT thought bubbles are intentionally disabled. */ }
 
     savePosition() {
         if (!this._actor || !this.settings) return;
@@ -763,6 +767,23 @@ export default class PixelPawsExtension extends Extension {
         }
 
         const idleFor = (now - this._lastAction) / 1000000;
+        const skinIndex = this.settings.get_int('skin');
+        const winterCat = skinIndex >= 35 && skinIndex <= 40;
+        if (this._snowStage && now >= this._snowEventUntil) this._snowStage = '';
+        if (now - this._lastSnowCheck >= 20000000) {
+            this._lastSnowCheck = now;
+            const canSnow = winterCat && !this._snowStage && !this._actor.dragging &&
+                ['idle','walk','scratch','groom'].includes(this._actor.state);
+            if (canSnow && Math.random() < 0.10) {
+                this._snowStage = 'cloud';
+                this._snowEventStart = now;
+                this._snowEventUntil = now + 3400000;
+            }
+        }
+        if (this._snowStage) {
+            const elapsed = now - (this._snowEventStart ?? now);
+            this._snowStage = elapsed < 700000 ? 'cloud' : elapsed < 2700000 ? 'covered' : 'shake';
+        }
         if (this._musicPlaying && now - this._lastMusicThought > 60000000 && now - this._thoughtUntil > 0 && Math.random() < 0.002) {
             this._thoughtKind = 'music';
             this._thoughtUntil = now + 3000000;
@@ -779,11 +800,7 @@ export default class PixelPawsExtension extends Extension {
         const catCX = x + SIZE / 2;
         const catCY = y + FOOT_OFFSET / 2;
         const pointerDistance = Math.hypot(pointerX - catCX, pointerY - catCY);
-        if (this._actor.state === 'sleep' && pointerDistance < CURSOR_NOTICE_DISTANCE) {
-            this._actor.state = 'wake';
-            this._actor.frame = 0;
-            this._lastAction = now;
-        } else if (!['sleep', 'wake', 'drag', 'jump', 'fall', 'climb', 'land', 'groom'].includes(this._actor.state) &&
+        if (!['sleep', 'wake', 'drag', 'jump', 'fall', 'climb', 'land', 'groom'].includes(this._actor.state) &&
             pointerDistance < CURSOR_SCRATCH_DISTANCE && now > (this._cursorCooldown ?? 0)) {
             this._actor.state = 'scratch';
             this._actor.frame = 0;
@@ -883,10 +900,16 @@ export default class PixelPawsExtension extends Extension {
         } else if (this._actor.state === 'groom') {
             if (this._actor.frame >= 48) this.beginIdle();
         } else if (this._actor.state === 'sleep') {
-            if (idleFor > 18 + Math.random() * 18) {
+            if (!this._findSupport(x, y, monitor)) {
+                this._actor.state = 'fall';
+                this._actor.frame = 0;
+                this._fallVelocity = 0;
+                this._sleepUntil = 0;
+            } else if (now >= (this._sleepUntil || (this._lastAction + 300000000))) {
                 this._actor.state = 'wake';
                 this._actor.frame = 0;
                 this._lastAction = now;
+                this._sleepUntil = 0;
             }
         } else if (this._actor.state === 'walk' && this._target) {
             const dx = this._target.x - x;
@@ -921,6 +944,7 @@ export default class PixelPawsExtension extends Extension {
                     this._actor.state = 'sleep';
                     this._actor.frame = 0;
                     this._lastAction = now;
+                    this._sleepUntil = now + Math.round((60 + Math.random() * 240) * 1000000);
                 } else {
                     const target = this._chooseDestination(x, y, monitor);
                     if (target) {
