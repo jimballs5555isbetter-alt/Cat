@@ -206,32 +206,44 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     }
 
     if (type === 'dogs') {
-        // Side-profile puppy: long canine body, four attached legs, floppy ear and projecting muzzle.
-        rows([[16,18],[15,19],[14,20],[13,20],[12,19],[11,18]], 0, 8, ink);
-        rows([[16,18],[15,19],[14,20],[13,20],[12,19]], 0, 8, body);
-        // Long torso with a rounded back and belly.
-        rows([[5,16],[3,18],[2,19],[2,19],[3,18],[4,17],[5,16]], 0, 8, ink);
-        rows([[6,15],[4,17],[3,18],[3,18],[4,17],[5,16]], 0, 8, body);
-        // Cream chest patch.
-        rows([[15,17],[14,18],[14,18],[15,17]], 0, 9, cream);
-        // Four legs join the underside of the torso (no floating feet).
-        rows([[4,7],[4,7],[3,7],[3,7]], 0, 13, ink);
-        rows([[5,6],[5,6],[4,6]], 0, 13, body);
-        rows([[13,16],[13,16],[12,16],[12,16]], 0, 13, ink);
-        rows([[14,15],[14,15],[13,15]], 0, 13, body);
-        // Head, floppy ear and short canine muzzle.
-        rows([[16,19],[15,20],[14,21],[14,21],[15,20],[16,19]], 0, 3, ink);
-        rows([[17,18],[16,19],[15,20],[15,20],[16,19]], 0, 3, body);
-        rows([[14,16],[13,17],[13,17],[14,16],[15,16]], 0, 5, shadow);
-        rows([[19,22],[19,23],[20,23]], 0, 8, ink);
-        rows([[19,21],[20,22]], 0, 8, cream);
-        // One eye and a small nose; no horizontal mouth stripe.
-        pixel(18, 7, ink); pixel(19, 7, white);
-        pixel(22, 9, ink);
-        pixel(20, 11, blush);
-        // Small raised tail.
-        rows([[5,7],[4,6],[3,5]], 0, 9, ink);
-        rows([[5,6],[4,5]], 0, 9, body);
+        // Front-facing puppy with a broad chest, floppy ears and a detailed rounded face.
+        // Ears sit behind the head.
+        rows([[5,7],[4,8],[3,8],[3,8],[4,8],[5,8],[6,8]], 0, 3, ink);
+        rows([[5,7],[4,7],[4,7],[4,7],[5,7]], 0, 3, shadow);
+        rows([[16,18],[16,20],[16,20],[16,20],[16,19],[15,18],[15,18]], 0, 3, ink);
+        rows([[17,18],[17,19],[17,19],[17,19],[16,18]], 0, 3, shadow);
+
+        // Full, rounded body and broad shoulders.
+        rows([[8,15],[6,17],[5,18],[4,19],[4,19],[4,19],[5,18],[6,17],[7,16]], 0, 8, ink);
+        rows([[8,15],[7,16],[6,17],[5,18],[5,18],[5,18],[6,17],[7,16]], 0, 8, body);
+        // Front legs connect into the chest; rear paws peek out at the sides.
+        rows([[5,8],[5,8],[5,8],[5,8],[6,8]], 0, 14, ink);
+        rows([[6,7],[6,7],[6,7],[6,7]], 0, 14, body);
+        rows([[15,18],[15,18],[15,18],[15,18],[15,17]], 0, 14, ink);
+        rows([[16,17],[16,17],[16,17],[16,17]], 0, 14, body);
+        // Cream bib on the chest.
+        rows([[10,13],[9,14],[9,14],[10,13],[11,12]], 0, 11, cream);
+
+        // Rounded head, slightly wider than the neck.
+        rows([[8,15],[6,17],[5,18],[5,18],[5,18],[6,17],[7,16]], 0, 1, ink);
+        rows([[8,15],[7,16],[6,17],[6,17],[6,17],[7,16]], 0, 1, body);
+        // Warm inner-ear pixels.
+        rows([[5,6],[5,6],[6,6]], 0, 4, blush);
+        rows([[17,18],[17,18],[16,17]], 0, 4, blush);
+        // Pale muzzle pads and forehead blaze.
+        rows([[11,12],[10,13],[9,14]], 0, 3, cream);
+        rows([[8,10],[7,11],[7,11]], 0, 7, cream);
+        rows([[13,16],[12,16],[12,16]], 0, 7, cream);
+        // Two expressive eyes with tiny highlights.
+        pixel(8, 6, ink); pixel(9, 6, ink); pixel(8, 5, white);
+        pixel(15, 6, ink); pixel(16, 6, ink); pixel(15, 5, white);
+        // Nose and short smile marks; no line across the face.
+        pixel(11, 9, ink); pixel(12, 9, ink); pixel(13, 9, ink);
+        pixel(12, 10, ink);
+        pixel(10, 11, shadow); pixel(14, 11, shadow);
+        // Small tail peeking from behind one side.
+        rows([[18,20],[19,21],[19,20]], 0, 11, ink);
+        rows([[19,20],[20,20]], 0, 11, body);
     } else if (type === 'mushrooms') {
         // Preserve the existing mushroom silhouette; only refine cap shine, spots and stem shading.
         rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[1,22],[3,20]], 0, 2, ink);
