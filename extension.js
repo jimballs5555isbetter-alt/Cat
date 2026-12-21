@@ -977,7 +977,7 @@ export default class PixelPawsExtension extends Extension {
         const dx = target.x - x;
         const dy = target.y - y;
         const gravity = 1100;
-        const apexHeight = Math.max(72, Math.min(168, 72 + Math.abs(dx) * 0.10 + Math.max(0, -dy) * 0.42));
+        const apexHeight = Math.max(72, Math.max(0, -dy) + 48 + Math.abs(dx) * 0.06);
         const initialVy = -Math.sqrt(2 * gravity * apexHeight);
         const discriminant = Math.max(1, initialVy * initialVy + 2 * gravity * dy);
         const duration = Math.max(0.42, (-initialVy + Math.sqrt(discriminant)) / gravity);
