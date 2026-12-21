@@ -179,6 +179,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     const grooming = state === 'groom';
     const walking = state === 'walk' || state === 'chase' || state === 'feed-walk';
     const climbing = state === 'climb';
+    const feeding = state === 'eat' || state === 'feed-walk';
     const ink = '#211d25';
     const pxAt = (x, y, color) => px(cr, x, y, color);
     const dots = (coords, color) => coords.forEach(([x,y]) => pxAt(x,y,color));
@@ -210,6 +211,11 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         cr.translate(12, 10);
         cr.rotate(twist);
         cr.translate(-12, -10);
+    }
+
+    if (feeding) {
+        cr.translate(0, 3);
+        cr.scale(1.04, 0.82);
     }
 
     if (sleeping) {
@@ -503,7 +509,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         if(t%18<9)dots([[7,8],[8,7],[9,8]],s.accent);
     }
     if (bowl) {
-        const bx = Math.max(1, Math.min(GRID - 7, bowl.x));
+        const bx = Math.max(1, Math.min(GRID - 11, bowl.x - 5));
         const by = 16;
         shape(['...####...','..######..','.########.','##########'],bx,by,ink);
         shape(['...####...','..######..','.########.','##########'],bx+1,by+1,'#b8c6d8');
@@ -810,7 +816,7 @@ export default class PixelPawsExtension extends Extension {
         const direction = this._actor.facing || 1;
         this._bowl = { x: x + (direction > 0 ? SIZE - 10 : -8), y: y + FOOT_OFFSET - 12 };
         this._feeding = true;
-        this._feedTargetX = Math.max(0, Math.min(global.stage.width - SIZE, this._bowl.x - SIZE/2));
+        this._feedTargetX = this._bowl.x - SIZE/2;
         this._actor.state = 'feed-walk';
         this._actor.frame = 0;
         this._lastAction = GLib.get_monotonic_time();
