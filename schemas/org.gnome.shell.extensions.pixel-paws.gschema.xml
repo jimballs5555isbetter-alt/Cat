@@ -7,5 +7,6 @@
     <key name="position-y" type="i"><default>-1</default><summary>Cat vertical position</summary><description>Saved vertical position of the cat.</description></key>
     <key name="animations-enabled" type="b"><default>true</default><summary>Enable cat animations</summary><description>Animate idle, walking, jumping, landing, sleeping and waking.</description></key>
     <key name="wander-enabled" type="b"><default>true</default><summary>Enable wandering</summary><description>Allow the cat to explore approximate window-top perches.</description></key>
+    <key name="window-love-enabled" type="b"><default>true</default><summary>Prefer window tops</summary><description>Strongly prefer window tops and stay on them when possible.</description></key>
   </schema>
 </schemalist>

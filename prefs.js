@@ -43,6 +43,13 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         });
         wander.connect('notify::active', () => settings.set_boolean('wander-enabled', wander.active));
         behaviour.add(wander);
+        const windowLove = new Adw.SwitchRow({
+            title: 'Window-loving behaviour',
+            subtitle: 'Strongly prefer window tops and stay on windows instead of wandering down to the desktop.',
+            active: settings.get_boolean('window-love-enabled'),
+        });
+        windowLove.connect('notify::active', () => settings.set_boolean('window-love-enabled', windowLove.active));
+        behaviour.add(windowLove);
         page.add(behaviour);
 
         const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });

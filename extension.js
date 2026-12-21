@@ -842,6 +842,7 @@ export default class PixelPawsExtension extends Extension {
         return this._platforms(monitor).map(p => ({
             x: Math.max(p.x, Math.min((p.x + p.right) / 2 - SIZE / 2, p.right - SIZE)),
             y: p.top - FOOT_OFFSET,
+            window: p.window,
         }));
     }
 
@@ -890,10 +891,24 @@ export default class PixelPawsExtension extends Extension {
     _chooseDestination(x, y, monitor) {
         // Choose the nearest known roof/floor, not a random perch. This keeps
         // wandering predictable and reduces long, surprising drops.
-        const choices = this._perches(monitor)
-            .filter(p => Math.abs(p.x - x) + Math.abs(p.y - y) > 110)
-            .sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) -
-                (Math.abs(b.x - x) + Math.abs(b.y - y)));
+        const perches = this._perches(monitor);
+        const current = this._findSupport(x, y, monitor);
+        const preferWindows = this.settings.get_boolean('window-love-enabled');
+        // When a window perch exists, strongly favour it over the desktop floor.
+        // If already on a window, only choose another window; never deliberately
+        // wander down to the floor while a window perch remains available.
+        let choices = perches.filter(p =>
+            Math.abs(p.x - x) + Math.abs(p.y - y) > 110);
+        if (preferWindows) {
+            const windowPerches = choices.filter(p => p.window);
+            if (current?.window) {
+                choices = windowPerches;
+            } else if (windowPerches.length) {
+                choices = windowPerches;
+            }
+        }
+        choices.sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) -
+            (Math.abs(b.x - x) + Math.abs(b.y - y)));
         return choices[0] ?? null;
     }
 
