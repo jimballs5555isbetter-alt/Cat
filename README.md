@@ -3,14 +3,14 @@
 A small pixel-art cat GNOME Shell extension.
 
 ## Included
-- 63 skins: 35 breed-inspired cats plus exactly 20 seasonal and rare designs, including winter, Christmas, Halloween, dragon, phoenix, celestial, and galaxy themes. Event and rare skins are included in the picker; they are not currently time-locked.
+- 100 skins: 35 breed-inspired cats plus exactly 20 seasonal and rare designs, including winter, Christmas, Halloween, dragon, phoenix, celestial, and galaxy themes. Event and rare skins are included in the picker; they are not currently time-locked.
 - Refined pixel-art animation: breathing, blinking, sleeping, waking, grooming, curious reactions, cursor chase, playful scratching, a six-phase alternating-leg walk cycle, jump, climb, fall, landing and direct pointer-locked dragging with a saved grab offset.
 - 30 FPS target animation tick (33 ms). Actual frame delivery depends on GNOME Shell load and display scheduling; this is not a hard real-time guarantee.
 - Continuously re-checks visible window frames for approximate roof platforms; selects the nearest known perch and uses a parabolic jump between vertically displaced surfaces.
-- Drag to reposition: the cat follows the pointer directly using the original grab offset, with no spring lag, and saves its position. The cat chases the pointer along supported surfaces and playfully scratches near it.
+- Left-drag to reposition with direct pointer tracking. Right-click to drop a skin-specific treat. The cat chases the pointer along supported surfaces and playfully scratches near it.
 - ChatGPT thinking bubbles have been removed. Music playback can still add headphones and an occasional music thought.
 - GNOME Extensions controls enable/disable and opens preferences.
-- Preferences include all 63 skins, three body shapes (Skinny, Average, Fat), animations and automatic wandering.
+- Preferences include all 100 skins, three body shapes (Skinny, Average, Fat), animations and automatic wandering.
 - Every skin receives a signature idle event animation. Named examples include Ember Dragon's fire puff, Frost Dragon's icy breath, Classic Ginger's tiny mouse chase, Gingerbread's cookie play, Reindeer's hoof dance, and themed effects for other event and rare cats.
 - Sleep transitions gradually into a curled pose, with slow breathing and occasional ear/tail twitches; waking unfolds back into the sitting pose.
 - Window detection uses compositor stacking order and subtracts covered sections of window tops so the cat does not treat hidden roof edges as walkable. The cat can climb near exposed window sides and jump between visible perches.
@@ -38,4 +38,4 @@ This pulls the latest GitHub version, copies the extension and compiles its sche
 ## Limitations
 This is an early project, not yet published or certified on extensions.gnome.org. Window frame rectangles and compositor stacking are still approximations; unusual decorations, multi-monitor layouts, Overview transitions and some overlapping-window arrangements need real-device testing. Cursor play is limited to the cat's current supported surface. Music detection checks active PipeWire/PulseAudio sink streams through `pactl`; it recognizes streams tagged as music or common music-player apps. Other audio may not trigger headphones, and a missing `pactl` simply disables that feature. 
 
-The 30 FPS value is a target update cadence, not a promise that every frame will render on time. The larger 120×96 cat, 63-skin art, body-shape settings, themed events, window climbing, Overview reactions, jumping, sleep timing and snowfall event need testing on the target GNOME session.
+The 30 FPS value is a target update cadence, not a promise that every frame will render on time. The larger 120×96 cat, 100-skin art, body-shape settings, themed events, treats, updated physics, window climbing, Overview reactions, jumping, sleep timing and snowfall event need testing on the target GNOME session.
