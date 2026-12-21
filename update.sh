@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+UUID="pixel-paws@jimballs5555isbetter-alt"
+DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
+SOURCE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ ! -d "$SOURCE/.git" ]]; then
+    echo "Run this script from inside your cloned Cat repository."
+    exit 1
+fi
+git -C "$SOURCE" pull --ff-only
+mkdir -p "$DEST"
+cp -a "$SOURCE/." "$DEST/"
+glib-compile-schemas "$DEST/schemas"
+echo "Pixel Paws updated. On Wayland, log out and back in to load the new code."
