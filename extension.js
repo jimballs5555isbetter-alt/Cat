@@ -28,6 +28,8 @@ const FOOT_OFFSET = 56;
 const GRAVITY = 0.62;
 const MAX_FALL_SPEED = 9;
 const CLIMB_DURATION = 0.95;
+const CURSOR_NOTICE_DISTANCE = 230;
+const CURSOR_SCRATCH_DISTANCE = 92;
 
 function px(cr, x, y, color) {
     cr.setSourceRGBA(
@@ -64,7 +66,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         squash = 0.94;
     } else if (climbing) bob = [0, -0.15, 0, 0.15][t % 4];
     else if (landing) squash = [0.78, 0.88, 0.96, 1][Math.min(t, 3)];
-    else if (sleeping) bob = Math.sin(t * 0.16) * 0.08;
+    else if (sleeping) { bob = Math.sin(t * 0.16) * 0.08; squash = 1.08; stretch = 0.92; }
     else bob = Math.sin(t * 0.12) * 0.08;
 
     cr.translate(8, 8 + bob);
@@ -73,10 +75,12 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     cr.translate(-8, -8);
 
     // Long raised tail with a swishing tip.
-    const swish = sleeping ? 0 : Math.round(Math.sin(t * (walk ? 0.7 : 0.2)) * 1.2);
-    [[12,9],[13,8],[14,7 + swish],[14,6 + swish],[13,5 + swish]]
-        .forEach(([x,y], i) => px(cr,x,y,i < 2 ? s.shade : s.body));
-    px(cr,13,5 + swish,s.light);
+    const swish = sleeping ? Math.round(Math.sin(t * 0.12)) : Math.round(Math.sin(t * (walk ? 0.7 : 0.2)) * 1.2);
+    const tail = sleeping
+        ? [[12,10],[13,10],[14,9],[14,8],[13,8],[12,9]]
+        : [[12,9],[13,8],[14,7 + swish],[14,6 + swish],[13,5 + swish]];
+    tail.forEach(([x,y], i) => px(cr,x,y,i < 2 ? s.shade : s.body));
+    px(cr, sleeping ? 12 : 13, sleeping ? 9 : 5 + swish, s.light);
 
     // Full feline torso: long back, chest, belly and haunches.
     const torso = [
@@ -91,6 +95,10 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }));
     [[6,8],[7,8],[8,8],[9,8],[6,9],[7,9]].forEach(([x,y]) => px(cr,x,y,s.light));
     [[10,10],[11,10],[5,10]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    // Extra coat markings, chest fur and tiny pixel highlights.
+    [[8,7],[9,7],[10,8],[11,8]].forEach(([x,y]) => px(cr,x,y,s.light));
+    [[5,9],[5,8],[6,7]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    px(cr,8,10,s.light); px(cr,9,10,s.light);
 
     // Four separate legs, animated in alternating pairs.
     const legPoses = [
@@ -102,7 +110,8 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     let legs = legPoses[t % 4];
     if (!walk) {
         if (jumping || falling) legs = [[5,10],[6,11],[10,10],[11,11]];
-        else if (climbing) legs = [[5,10],[6,11],[10,10],[11,11]];
+        else if (climbing) legs = [[5,10],[6,9],[10,9],[11,10]];
+        else if (sleeping) legs = [[5,11],[6,11],[10,11],[11,11]];
         else legs = [[5,12],[6,12],[10,12],[11,12]];
     }
     legs.forEach(([x,y], i) => {
@@ -136,8 +145,17 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
     [[3,7],[4,7],[5,7]].forEach(([x,y]) => px(cr,x,y,s.light));
     px(cr,2,7,s.accent);
+    // Muzzle freckles and cheek fluff.
+    [[2,6],[3,6],[6,7],[7,7]].forEach(([x,y]) => px(cr,x,y,s.light));
     [[0,7],[1,8],[2,8],[3,8]].forEach(([x,y]) => px(cr,x,y,s.light));
-    if (state === 'curious') px(cr,4,5,s.accent);
+    if (state === 'curious' || state === 'scratch') {
+        px(cr,4,5,s.accent);
+        px(cr,5,5,s.accent);
+    }
+    if (state === 'chase') {
+        px(cr,4,6,s.light);
+        px(cr,5,6,s.light);
+    }
 
     // Grooming paw reaches the cheek; climbing paws reach upward.
     if (grooming && Math.floor(t / 7) % 2 === 0)
@@ -148,8 +166,21 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     if (state === 'drag') [[3,5],[7,5]].forEach(([x,y]) => px(cr,x,y,s.accent));
     if (sleeping) {
         const z = Math.floor(t / 9) % 3;
+        // Closed eyes, relaxed ears and floating Z pixels.
+        [[4,6],[5,6]].forEach(([x,y]) => px(cr,x,y,s.detail));
+        px(cr,2,3,s.shade);
+        px(cr,7,3,s.shade);
         px(cr,12,3 - z,s.light);
         px(cr,13,2 - z,s.light);
+    }
+    if (state === 'scratch') {
+        const pawY = 7 + (Math.floor(t / 3) % 2);
+        [[6,pawY],[7,pawY - 1],[8,pawY - 2]].forEach(([x,y]) => px(cr,x,y,s.light));
+        if (t % 8 < 4) { px(cr,1,5,s.accent); px(cr,2,4,s.accent); }
+    }
+    if (state === 'chase' && t % 10 < 5) {
+        px(cr,13,4,s.accent);
+        px(cr,14,3,s.accent);
     }
     if (jumping) {
         px(cr,1,11,s.light);
@@ -168,6 +199,7 @@ class PixelCat extends St.DrawingArea {
         this.dragging = false;
         this.hovered = false;
         this.jumpProgress = 0;
+        this._cursorCooldown = 0;
         this.connect('repaint', area => {
             const cr = area.get_context();
             const [width, height] = area.get_surface_size();
@@ -195,6 +227,8 @@ class PixelCat extends St.DrawingArea {
         if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
         const [px0, py0] = event.get_coords();
         const [ax, ay] = this.get_transformed_position();
+        const [localX, localY] = this.transform_stage_point(px0, py0);
+        this.grabPoint = { x: localX / SIZE * GRID, y: localY / SIZE * GRID };
         this.dragging = true;
         this.state = 'drag';
         this.dragOffsetX = px0 - ax;
@@ -391,7 +425,10 @@ export default class PixelPawsExtension extends Extension {
     _tick() {
         if (!this._actor) return GLib.SOURCE_REMOVE;
         this._actor.frame++;
-        if (this._actor.dragging) return GLib.SOURCE_CONTINUE;
+        if (this._actor.dragging) {
+            this._actor.queue_repaint();
+            return GLib.SOURCE_CONTINUE;
+        }
         if (!this.settings.get_boolean('animations-enabled')) {
             this._actor.queue_repaint();
             return GLib.SOURCE_CONTINUE;
@@ -403,6 +440,28 @@ export default class PixelPawsExtension extends Extension {
         const monitor = Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor;
         const platforms = this._platforms(monitor);
         const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
+
+        // Read the real desktop pointer. A nearby pointer wakes a sleeping cat;
+        // otherwise the cat will approach it or playfully paw at it.
+        const [pointerX, pointerY] = global.get_pointer();
+        const catCX = x + SIZE / 2;
+        const catCY = y + FOOT_OFFSET / 2;
+        const pointerDistance = Math.hypot(pointerX - catCX, pointerY - catCY);
+        if (this._actor.state === 'sleep' && pointerDistance < CURSOR_NOTICE_DISTANCE) {
+            this._actor.state = 'wake';
+            this._actor.frame = 0;
+            this._lastAction = now;
+        } else if (!['sleep', 'wake', 'drag', 'jump', 'fall', 'climb', 'land', 'groom'].includes(this._actor.state) &&
+            pointerDistance < CURSOR_SCRATCH_DISTANCE && now > (this._cursorCooldown ?? 0)) {
+            this._actor.state = 'scratch';
+            this._actor.frame = 0;
+            this._cursorCooldown = now + 1800000;
+            this._lastAction = now;
+        } else if (this._actor.state === 'idle' && pointerDistance < CURSOR_NOTICE_DISTANCE &&
+            pointerDistance >= CURSOR_SCRATCH_DISTANCE && this._findSupport(x, y, monitor)) {
+            this._actor.state = 'chase';
+            this._actor.frame = 0;
+        }
 
         if (this._actor.state === 'jump' && this._jump) {
             this._jump.elapsed += TICK_MS / 1000;
@@ -462,6 +521,28 @@ export default class PixelPawsExtension extends Extension {
                 this._lastAction = now;
             } else {
                 this._actor.set_position(x, y);
+            }
+        } else if (this._actor.state === 'scratch') {
+            if (this._actor.frame >= 30) {
+                this._actor.state = 'idle';
+                this._actor.frame = 0;
+                this._lastAction = now;
+            }
+        } else if (this._actor.state === 'chase') {
+            const dx = pointerX - (x + SIZE / 2);
+            if (Math.abs(dx) < 24 || pointerDistance > CURSOR_NOTICE_DISTANCE + 70) {
+                this._actor.state = 'scratch';
+                this._actor.frame = 0;
+            } else {
+                const nextX = x + Math.sign(dx) * 2.6;
+                const support = this._findSupport(nextX, y, monitor);
+                if (support) {
+                    this._actor.set_position(nextX, support.top - FOOT_OFFSET);
+                    this._actor.facing = Math.sign(dx);
+                } else {
+                    this._actor.state = 'idle';
+                    this._actor.frame = 0;
+                }
             }
         } else if (this._actor.state === 'land') {
             if (this._actor.frame >= 5) this.beginIdle();
