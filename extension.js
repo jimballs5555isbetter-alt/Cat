@@ -415,6 +415,11 @@ export default class PixelPawsExtension extends Extension {
         this._actor = new PixelCat(this);
         this._thoughtBubble = new ThoughtBubble();
         Main.layoutManager.addChrome(this._thoughtBubble, { affectsStruts: false, trackFullscreen: false });
+        this._moodLabel = new St.Label({
+            text: '',
+            style: 'color: #24202c; background-color: rgba(255,255,255,0.96); border: 1px solid rgba(70,60,85,0.25); border-radius: 12px; padding: 2px 7px; font-size: 15px; font-weight: 900;'
+        });
+        Main.layoutManager.addChrome(this._moodLabel, { affectsStruts: false, trackFullscreen: false });
         this._thoughtUntil = 0;
         this._lastFocusWindow = null;
         this._lastFocusToken = '';
@@ -454,6 +459,11 @@ export default class PixelPawsExtension extends Extension {
             this._thoughtBubble.destroy();
             this._thoughtBubble = null;
         }
+        if (this._moodLabel) {
+            Main.layoutManager.removeChrome(this._moodLabel);
+            this._moodLabel.destroy();
+            this._moodLabel = null;
+        }
         if (this._actor) {
             this.savePosition();
             Main.layoutManager.removeChrome(this._actor);
@@ -468,6 +478,7 @@ export default class PixelPawsExtension extends Extension {
         if (!this._actor || !this._thoughtBubble) return;
         const [x,y] = this._actor.get_position();
         this._thoughtBubble.set_position(x + 30, y - 34);
+        if (this._moodLabel) this._moodLabel.set_position(x + 18, y - 28);
     }
 
     _checkFocusedApp(now) {
@@ -618,7 +629,21 @@ export default class PixelPawsExtension extends Extension {
                 this._thoughtBubble.visible = now < this._thoughtUntil;
                 if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
             }
+            if (this._moodLabel) {
+                this._moodLabel.text = '!!!';
+                this._moodLabel.visible = true;
+            }
             return GLib.SOURCE_CONTINUE;
+        }
+        this._checkFocusedApp(now);
+        if (this._thoughtBubble) {
+            this._thoughtBubble.visible = now < this._thoughtUntil;
+            this._positionThoughtBubble();
+            if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
+        }
+        if (this._moodLabel) {
+            this._moodLabel.text = this._actor.state === 'sleep' ? 'Zzz' : '';
+            this._moodLabel.visible = this._actor.state === 'sleep';
         }
         if (!this.settings.get_boolean('animations-enabled')) {
             this._actor.queue_repaint();
@@ -626,7 +651,6 @@ export default class PixelPawsExtension extends Extension {
         }
 
         const idleFor = (now - this._lastAction) / 1000000;
-        this._checkFocusedApp(now);
         let [x, y] = this._actor.get_position();
         const monitor = Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor;
         const platforms = this._platforms(monitor);
@@ -810,6 +834,10 @@ export default class PixelPawsExtension extends Extension {
             this._thoughtBubble.visible = now < this._thoughtUntil;
             this._positionThoughtBubble();
             if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
+        }
+        if (this._moodLabel) {
+            this._moodLabel.text = this._actor.state === 'sleep' ? 'Zzz' : '';
+            this._moodLabel.visible = this._actor.state === 'sleep';
         }
         return GLib.SOURCE_CONTINUE;
     }
