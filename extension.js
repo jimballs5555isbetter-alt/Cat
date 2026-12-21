@@ -488,6 +488,12 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
 
 
+    if (climbing) {
+        const phase = t % 8;
+        dots(phase < 4 ? [[7,10],[8,9],[15,12],[16,13],[6,16],[17,15]] : [[7,12],[8,13],[15,9],[16,10],[6,15],[17,16]], s.light);
+        dots([[7,11],[16,11]], ink);
+    }
+
     if (state === 'eat' || state === 'feed-walk') {
         const bob=Math.abs(Math.sin(t*0.32));
         const food=s.event==='snow-puff'?'#eaf7ff':s.rarity==='rare'?'#c9a7ff':'#e7b56e';
@@ -614,7 +620,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', this.extension._bowl ? { x: (this.extension._bowl.x - this.get_position()[0]) / SIZE * GRID : 0 } : null, this.extension._loveHearts ?? 0);
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', this.extension._bowl ? { x: (this.extension._bowl.x - this.get_position()[0]) / SIZE * GRID : 0 } : null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -911,7 +917,7 @@ export default class PixelPawsExtension extends Extension {
         const roof = platforms.find(p => p.window &&
             Math.abs(p.top - (target.y + FOOT_OFFSET)) <= 8 &&
             target.x + SIZE > p.x && target.x < p.right);
-        const centerX = roof ? Math.max(roof.x + 4, Math.min((roof.x + roof.right)/2 - SIZE/2, roof.right - SIZE - 4)) : target.x;
+        const centerX = roof ? Math.max(roof.x + 4, Math.min((roof.x + roof.right)/2 - SIZE/2, roof.right - SIZE - 4)) : (target.centerX ?? target.x);
         this._climb = { x: target.x, y0: currentY, y1: target.y, finalX: centerX, elapsed: 0 };
         this._fallVelocity = 0;
         this._target = null;
@@ -931,7 +937,16 @@ export default class PixelPawsExtension extends Extension {
     _chooseDestination(x, y, monitor, preferWindows = true) {
         const choices = this._perches(monitor)
             .filter(p => Math.abs(p.x - x) + Math.abs(p.y - y) > 110)
-            .map(p => ({ ...p, score: Math.abs(p.x - x) + Math.abs(p.y - y) }));
+            .map(p => {
+                const platform = p.platform;
+                const left = platform.x - SIZE + 8;
+                const right = platform.right - 8;
+                const approachX = p.window
+                    ? (Math.abs(x - left) <= Math.abs(x - right) ? left : right)
+                    : p.x;
+                return { ...p, x: approachX, centerX: p.x,
+                    score: Math.abs(approachX - x) + Math.abs(p.y - y) };
+            });
         if (preferWindows && choices.some(p => p.window))
             choices.sort((a,b) => a.window === b.window ? a.score-b.score : a.window ? -1 : 1);
         else choices.sort((a,b) => a.score-b.score);
