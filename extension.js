@@ -423,7 +423,7 @@ export default class PixelPawsExtension extends Extension {
         this._thoughtKind = '';
         this._musicPlaying = false;
         this._audioCheckBusy = false;
-        this._lastMusicThought = 0;
+        this._lastMusicThought = GLib.get_monotonic_time();
         this._musicPoll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, MUSIC_POLL_MS, () => { this._pollMusic(); return GLib.SOURCE_CONTINUE; });
         this._lastFocusWindow = null;
         this._lastFocusToken = '';
@@ -432,7 +432,7 @@ export default class PixelPawsExtension extends Extension {
         const sy = this.settings.get_int('position-y');
         this._actor.set_position(
             sx < 0 ? monitor.x + Math.floor((monitor.width - SIZE) / 2) : sx,
-            sy < 0 ? monitor.y + monitor.height - SIZE - 16 : sy);
+            sy < 0 ? monitor.y + monitor.height - CAT_HEIGHT - 16 : sy);
         Main.layoutManager.addChrome(this._actor, { affectsStruts: false, trackFullscreen: false });
         this._positionThoughtBubble();
         this._skinChanged = this.settings.connect('changed::skin', () => this._actor?.queue_repaint());
@@ -661,13 +661,11 @@ export default class PixelPawsExtension extends Extension {
             return GLib.SOURCE_CONTINUE;
         }
         this._checkFocusedApp(now);
-        if (this._thoughtBubble) {
-            const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
-            const kind = special || (now < this._thoughtUntil ? this._thoughtKind : '');
-            this._thoughtBubble.setKind(kind);
-            this._positionThoughtBubble();
-        }
         if (!this.settings.get_boolean('animations-enabled')) {
+            if (this._thoughtBubble) {
+                this._thoughtBubble.setKind(now < this._thoughtUntil ? this._thoughtKind : '');
+                this._positionThoughtBubble();
+            }
             this._actor.queue_repaint();
             return GLib.SOURCE_CONTINUE;
         }
@@ -858,13 +856,10 @@ export default class PixelPawsExtension extends Extension {
 
         this._actor.queue_repaint();
         if (this._thoughtBubble) {
-            this._thoughtBubble.visible = now < this._thoughtUntil;
+            const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
+            const kind = special || (now < this._thoughtUntil ? this._thoughtKind : '');
+            this._thoughtBubble.setKind(kind);
             this._positionThoughtBubble();
-            if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
-        }
-        if (this._moodLabel) {
-            this._moodLabel.text = this._actor.state === 'sleep' ? 'Zzz' : '';
-            this._moodLabel.visible = this._actor.state === 'sleep';
         }
         return GLib.SOURCE_CONTINUE;
     }
