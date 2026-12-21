@@ -15,28 +15,55 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             title: 'Pixel Paws',
             icon_name: 'preferences-desktop-theme-symbolic',
         });
-        const group = new Adw.PreferencesGroup({
-            title: 'Your cat',
-            description: 'Choose the appearance of your desktop companion.',
-        });
 
+        const appearance = new Adw.PreferencesGroup({
+            title: 'Appearance',
+            description: 'Choose one of the ten coordinated pixel-cat palettes.',
+        });
         const model = Gtk.StringList.new(SKINS);
-        const row = new Adw.ComboRow({
+        const skin = new Adw.ComboRow({
             title: 'Cat skin',
-            subtitle: '10 pixel-art colour styles',
+            subtitle: 'All animation states use the selected skin.',
             model,
             selected: settings.get_int('skin'),
         });
-        row.connect('notify::selected', () => settings.set_int('skin', row.selected));
-        group.add(row);
+        skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
+        appearance.add(skin);
+        page.add(appearance);
 
-        const info = new Adw.ActionRow({
-            title: 'How to interact',
-            subtitle: 'Drag the cat to move it. Move your pointer near it to get its attention.',
+        const behaviour = new Adw.PreferencesGroup({
+            title: 'Behaviour',
+            description: 'The animation system targets 30 frames per second.',
         });
-        group.add(info);
+        const animations = new Adw.SwitchRow({
+            title: 'Animations',
+            subtitle: 'Idle, blink, walk, jump, land, sleep and wake.',
+            active: settings.get_boolean('animations-enabled'),
+        });
+        animations.connect('notify::active', () =>
+            settings.set_boolean('animations-enabled', animations.active));
+        behaviour.add(animations);
 
-        page.add(group);
+        const wander = new Adw.SwitchRow({
+            title: 'Automatic wandering',
+            subtitle: 'Let the cat explore approximate window-top perches.',
+            active: settings.get_boolean('wander-enabled'),
+        });
+        wander.connect('notify::active', () =>
+            settings.set_boolean('wander-enabled', wander.active));
+        behaviour.add(wander);
+        page.add(behaviour);
+
+        const help = new Adw.PreferencesGroup({ title: 'Controls' });
+        help.add(new Adw.ActionRow({
+            title: 'Move your cat',
+            subtitle: 'Drag it with the left mouse button. Its position is saved.',
+        }));
+        help.add(new Adw.ActionRow({
+            title: 'Enable or disable',
+            subtitle: 'Use the switch in GNOME Extensions. Disabling removes the cat and stops its timer.',
+        }));
+        page.add(help);
         window.add(page);
     }
 }
