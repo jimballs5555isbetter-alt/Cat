@@ -434,31 +434,34 @@ export default class PixelPawsExtension extends Extension {
                 this._lastAction = now;
             }
         } else if (this._actor.state === 'fall') {
+            const previousFeet = y + FOOT_OFFSET;
             this._fallVelocity = Math.min(MAX_FALL_SPEED, (this._fallVelocity ?? 0) + GRAVITY);
             y += this._fallVelocity;
-            const side = this._findClimbableSide(x, y, monitor);
+            const nextFeet = y + FOOT_OFFSET;
+            const center = x + SIZE / 2;
+            const landingPlatform = platforms.find(p =>
+                center >= p.x + 2 && center <= p.right - 2 &&
+                previousFeet <= p.top + 3 && nextFeet >= p.top);
+            const side = landingPlatform ? null : this._findClimbableSide(x, y, monitor);
             if (side) {
                 this._startClimb(side, y);
+            } else if (landingPlatform) {
+                y = landingPlatform.top - FOOT_OFFSET;
+                this._actor.set_position(x, y);
+                this._actor.state = 'land';
+                this._actor.frame = 0;
+                this._fallVelocity = 0;
+                this._lastAction = now;
+            } else if (y >= floor) {
+                y = floor;
+                this._actor.set_position(
+                    Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - SIZE)), y);
+                this._actor.state = 'land';
+                this._actor.frame = 0;
+                this._fallVelocity = 0;
+                this._lastAction = now;
             } else {
-                const support = this._findSupport(x, y, monitor);
-                if (support && y + FOOT_OFFSET >= support.top - 2) {
-                    y = support.top - FOOT_OFFSET;
-                    this._actor.set_position(x, y);
-                    this._actor.state = 'land';
-                    this._actor.frame = 0;
-                    this._fallVelocity = 0;
-                    this._lastAction = now;
-                } else if (y >= floor) {
-                    y = floor;
-                    this._actor.set_position(
-                        Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - SIZE)), y);
-                    this._actor.state = 'land';
-                    this._actor.frame = 0;
-                    this._fallVelocity = 0;
-                    this._lastAction = now;
-                } else {
-                    this._actor.set_position(x, y);
-                }
+                this._actor.set_position(x, y);
             }
         } else if (this._actor.state === 'land') {
             if (this._actor.frame >= 5) this.beginIdle();
@@ -509,8 +512,16 @@ export default class PixelPawsExtension extends Extension {
                     const target = this._chooseDestination(x, y, monitor);
                     if (target) {
                         this._lastAction = now;
-                        if (Math.abs(target.y - y) > 20 ||
-                            Math.abs(target.x - x) > 150) {
+                        const currentPlatform = this._findSupport(x, y, monitor);
+                        const targetCenter = target.x + SIZE / 2;
+                        const targetPlatform = platforms.find(p =>
+                            targetCenter >= p.x + 2 && targetCenter <= p.right - 2 &&
+                            Math.abs(target.y + FOOT_OFFSET - p.top) <= 7);
+                        const samePlatform = currentPlatform && targetPlatform &&
+                            currentPlatform.x === targetPlatform.x &&
+                            currentPlatform.right === targetPlatform.right &&
+                            currentPlatform.top === targetPlatform.top;
+                        if (!samePlatform) {
                             this._startJump(target);
                         } else {
                             this._target = target;
