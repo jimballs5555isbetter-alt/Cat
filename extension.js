@@ -898,7 +898,11 @@ export default class PixelPawsExtension extends Extension {
                 const platform = platforms.find(q => center >= q.x + 2 &&
                     center <= q.right - 2 && Math.abs(p.y + FOOT_OFFSET - q.top) <= 7);
                 const distance = Math.abs(p.x - x) + Math.abs(p.y - y);
-                return { ...p, window: !!platform?.window, score: distance };
+                const perchX = platform?.window
+                    ? (Math.abs(x - (platform.x - SIZE + 8)) <= Math.abs(x - (platform.right - 8))
+                        ? platform.x - SIZE + 8 : platform.right - 8)
+                    : p.x;
+                return { ...p, x: perchX, window: !!platform?.window, score: distance };
             });
         if (preferWindows && choices.some(p => p.window))
             choices.sort((a, b) => (a.window === b.window ? a.score - b.score : a.window ? -1 : 1));
@@ -1105,11 +1109,18 @@ export default class PixelPawsExtension extends Extension {
                 this._actor.set_position(nextX, support.top - FOOT_OFFSET);
                 if (dx) this._actor.facing = Math.sign(dx);
                 if (Math.abs(dx) <= WALK_SPEED) {
-                    this._actor.set_position(this._target.x, this._target.y);
+                    const destination = this._target;
                     this._target = null;
-                    this._actor.state = 'idle';
-                    this._actor.frame = 0;
-                    this._lastAction = now;
+                    if (destination.window && !support.window) {
+                        const side = this._findClimbableSide(destination.x, y, monitor);
+                        if (side) this._startClimb(side, y);
+                        else this.beginIdle();
+                    } else {
+                        this._actor.set_position(destination.x, destination.y);
+                        this._actor.state = 'idle';
+                        this._actor.frame = 0;
+                        this._lastAction = now;
+                    }
                 }
             }
         } else if (this._actor.state === 'idle' && !this._actor.hovered) {
