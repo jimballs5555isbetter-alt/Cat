@@ -101,182 +101,185 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
 
     const s = SKINS[skinIndex] ?? SKINS[0];
     const t = frame;
-    const walk = state === 'walk' || state === 'chase';
     const sleeping = state === 'sleep';
-    const jumping = state === 'jump';
-    const falling = state === 'fall';
-    const climbing = state === 'climb';
+    const jumping = state === 'jump' || state === 'fall';
     const grooming = state === 'groom';
-    const landing = state === 'land';
-    const gait = t % 6;
-    const step = [-1, 0, 1, 1, 0, -1][gait];
-    const lift = [0, 1, 1, 0, -1, -1][gait];
-    const bob = walk ? [0, -0.25, -0.55, -0.25, 0, 0.15][gait] :
-        sleeping ? Math.sin(t * 0.13) * 0.12 : jumping ? -1.2 : falling ? 0.8 :
-        climbing ? Math.sin(t * 0.45) * 0.35 : landing ? [1,0.5,0.2,0][Math.min(t,3)] : Math.sin(t*0.08)*0.08;
-    const swish = sleeping ? Math.round(Math.sin(t*0.12)) :
-        Math.round(Math.sin(t*(walk ? 0.55 : 0.18))*1.5);
+    const walk = state === 'walk' || state === 'chase';
+    const bob = sleeping ? Math.sin(t * 0.12) * 0.12 :
+        jumping ? -0.45 : walk ? [0, -0.12, -0.2, -0.12, 0, 0.08][t % 6] :
+        Math.sin(t * 0.06) * 0.04;
+    const tailSwing = Math.round(Math.sin(t * (sleeping ? 0.12 : 0.2)) * 1);
+    const ink = '#17151c';
+    const pixel = (x, y, color) => px(cr, x, y, color);
+    const mask = (rows, x, y, color) => {
+        rows.forEach((row, ry) => {
+            for (let rx = 0; rx < row.length; rx++)
+                if (row[rx] === '#') pixel(x + rx, y + ry, color);
+        });
+    };
+    const dots = (coords, color) => coords.forEach(([x, y]) => pixel(x, y, color));
 
-    cr.translate(12, 9 + bob);
+    cr.translate(12, bob);
     cr.scale(facing < 0 ? -1 : 1, 1);
-    cr.translate(-12, -9);
+    cr.translate(-12, 0);
 
-    const pixel = (x,y,color) => px(cr,x,y,color);
-    const furTuft = (coords,color) => coords.forEach(([x,y]) => pixel(x,y,color));
-
-    // Tail silhouette first so it sits behind the long feline body.
-    let tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish]];
-    if (s.tail === 'plume') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,7+swish],[1,6+swish],[2,6+swish]];
-    if (s.tail === 'thick') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,8+swish],[1,9+swish]];
-    if (s.tail === 'bob') tail = [[6,10],[4,10],[3,9],[2,9]];
-    if (s.tail === 'whip') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish]];
-    if (s.tail === 'ringed') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish]];
-    if (s.tail === 'spade') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish],[1,5+swish],[2,6+swish]];
-    if (s.tail === 'flame') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish],[1,7+swish]];
-    if (s.tail === 'wispy' || s.tail === 'nebula') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish]];
-    tail.forEach(([x,y],i) => pixel(x,y, i%3===0 ? s.shade : s.body));
-    if (s.tail === 'spade') furTuft([[0,5+swish],[1,5+swish],[2,6+swish]],s.accent);
-    if (s.tail === 'flame') furTuft([[0,5+swish],[1,6+swish],[2,7+swish]],s.light);
-    if (s.tail === 'plume') furTuft([[0,5+swish],[1,5+swish],[2,6+swish],[1,7+swish]],s.light);
-
-    // Four long, distinct legs with a diagonal six-step walking cycle.
-    let legPose = [
-        [7 + step, 12 + lift], [10 - step, 12 - lift],
-        [16 - step, 12 - lift], [19 + step, 12 + lift],
-    ];
-    if (!walk) {
-        if (sleeping) legPose = [[7,13],[10,13],[16,13],[19,13]];
-        else if (jumping || falling) legPose = [[7,12],[10,14],[16,12],[19,14]];
-        else if (climbing) legPose = [[7,12],[10,10],[16,10],[19,12]];
-        else if (landing) legPose = [[7,13],[10,13],[16,13],[19,13]];
-        else legPose = [[7,12],[10,12],[16,12],[19,12]];
-    }
-    legPose.forEach(([x,y],i) => {
-        const col = (i===0 || i===3) ? s.shade : s.body;
-        pixel(x,y,col); pixel(x,y+1,col);
-        pixel(x,y+2,s.shade); pixel(x,y+3,s.shade);
-        pixel(x,y+4,s.shade); pixel(x,y+5,s.shade);
-        pixel(x+(i<2?0:1),y+5,s.light);
-        if (['long','shaggy','double','plush'].includes(s.fur)) pixel(x,y-1,s.body);
+    // Curled tail sits behind the body; each skin keeps its own tail identity.
+    let tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,9+tailSwing]];
+    if (s.tail === 'plume') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,8+tailSwing],[17,8+tailSwing],[18,7+tailSwing]];
+    if (s.tail === 'thick') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,9+tailSwing],[18,10+tailSwing]];
+    if (s.tail === 'bob') tail = [[17,15],[18,15],[19,14+tailSwing],[19,13+tailSwing]];
+    if (s.tail === 'whip') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
+    if (s.tail === 'ringed') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing]];
+    if (s.tail === 'spade') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing],[22,10+tailSwing],[21,11+tailSwing]];
+    if (s.tail === 'flame') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
+    if (s.tail === 'wispy' || s.tail === 'nebula') tail = [[17,14],[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
+    tail.forEach(([x,y],i) => {
+        pixel(x,y,ink);
+        pixel(x,y-1,i%3===0 ? s.shade : s.body);
     });
+    if (s.tail === 'spade') dots([[21,8+tailSwing],[22,9+tailSwing],[22,10+tailSwing]],s.accent);
+    if (s.tail === 'flame') dots([[20,8+tailSwing],[21,9+tailSwing]],s.light);
+    if (s.tail === 'plume') dots([[17,7+tailSwing],[18,7+tailSwing],[19,8+tailSwing]],s.light);
 
-    // Long, low torso with a lifted chest and a tapered waist.
-    for (let x=5; x<=18; x++) {
-        for (let y=8; y<=12; y++) {
-            if ((x===5 || x===18) && (y===8 || y===12)) continue;
-            if ((s.build==='slender' || s.build==='ultra-slim' || s.build==='lean') && y===12) continue;
-            pixel(x,y,s.body);
-        }
-    }
-    // Build variations are actual silhouette changes.
+    // Rounded, upright seated body with a crisp one-pixel outline.
+    mask([
+        '....######....',
+        '..##########..',
+        '.############.',
+        '##############',
+        '##############',
+        '##############',
+        '##############',
+        '##############',
+        '.############.',
+        '..##########..'
+    ],5,8,ink);
+    mask([
+        '...######...',
+        '.##########.',
+        '############',
+        '############',
+        '############',
+        '############',
+        '.##########.',
+        '..########..'
+    ],6,9,s.body);
+
+    // Chest and belly highlights give the little sprite a soft, readable shape.
+    dots([[10,11],[11,11],[12,11],[13,11],[14,11],
+          [10,12],[11,12],[12,12],[13,12],[14,12],
+          [11,13],[12,13],[13,13]],s.light);
     if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
-        furTuft([[6,13],[7,13],[8,13],[9,13],[10,13],[11,13],[12,13],[13,13],[14,13],[15,13],[16,13],[17,13]],s.body);
-    if (s.build==='giant' || s.build==='large')
-        furTuft([[5,9],[5,10],[18,9],[18,10],[7,7],[8,7],[15,7],[16,7]],s.body);
-    if (s.build==='floaty')
-        furTuft([[6,7],[7,7],[8,7],[15,7],[16,7],[17,7]],s.light);
-
-    // Breed-specific fur length and texture.
-    if (['long','shaggy','double','plush','woolly','soft','velvet'].includes(s.fur))
-        furTuft([[5,7],[6,7],[7,7],[8,7],[10,7],[12,7],[14,7],[16,7],[17,7],[18,8],[18,9],[18,11],[17,13],[15,14],[12,14],[9,14],[6,14]],s.body);
-    if (['shaggy','double','feathered'].includes(s.fur))
-        furTuft([[4,8],[4,9],[5,6],[8,6],[11,6],[14,6],[17,6],[19,8],[19,10],[17,14],[13,14],[8,14]],s.light);
+        dots([[7,15],[8,16],[9,16],[14,16],[15,16],[16,15]],s.shade);
+    if (['long','shaggy','double','plush','woolly','soft','velvet','feathered'].includes(s.fur))
+        dots([[6,12],[7,11],[17,12],[18,13],[7,17],[16,17]],s.light);
     if (['curly','rex','wavy','scales','cosmic'].includes(s.fur))
-        furTuft([[6,8],[8,7],[10,9],[12,7],[14,9],[16,8],[7,12],[11,11],[15,12]],s.light);
-    if (s.fur==='hairless')
-        furTuft([[7,9],[9,10],[12,9],[14,10],[16,9]],s.shade);
+        dots([[8,11],[15,11],[8,14],[16,14],[10,16],[14,16]],s.light);
+    if (s.fur === 'hairless')
+        dots([[9,12],[10,13],[15,12],[14,13]],s.shade);
 
-    // Coat markings distributed along the flank.
-    const markings = {
-        mackerel:[[7,8],[9,9],[11,8],[13,9],[15,8]],
-        classic:[[7,8],[10,10],[13,8],[16,10]],
-        tabby:[[7,8],[9,10],[12,8],[15,10]],
-        'bold-stripes':[[7,8],[8,8],[11,8],[12,8],[15,8],[16,8]],
-        rosettes:[[7,9],[11,9],[15,9]], spots:[[7,8],[10,10],[13,8],[16,10]],
-        'large-spots':[[7,9],[12,8],[16,10]], ticked:[[7,8],[9,9],[11,8],[13,9],[15,8]],
-        calico:[[7,8],[8,9],[14,8],[15,9]], tortie:[[7,8],[10,9],[14,8],[16,10]],
-        tuxedo:[[11,11],[12,11]], van:[[14,8],[15,8]],
-        points:[[7,9],[16,9]], mitted:[[7,9],[16,9]],
-        smoke:[[8,9],[11,8],[14,9]], tipped:[[7,8],[10,8],[13,8],[16,8]],
-        rosettes:[[7,9],[11,9],[15,9]], frost:[[7,8],[10,10],[14,8]],
-        holly:[[7,8],[13,9],[16,8]], candy:[[8,8],[11,8],[14,8]],
-        snow:[[8,8],[12,9],[16,8]], icing:[[7,8],[9,8],[11,8],[13,8],[15,8]],
-        antlers:[[7,9],[11,8],[15,9]], pumpkin:[[7,8],[10,9],[13,8],[16,9]],
-        stars:[[7,8],[11,10],[15,8]], ghost:[[9,8],[13,9]],
-        cape:[[6,8],[7,9],[8,10],[9,11]], dragon:[[7,8],[9,10],[11,8],[13,10],[15,8]],
-        'ice-scales':[[7,8],[9,10],[11,8],[13,10],[15,8]],
-        constellation:[[7,8],[10,10],[13,8],[16,10]], flame:[[7,8],[9,9],[11,8],[13,9],[15,8]],
-        galaxy:[[7,8],[10,10],[13,8],[16,10]], filigree:[[7,8],[10,9],[13,8],[16,9]],
-        moon:[[8,8],[12,9],[16,8]], petals:[[7,8],[10,9],[13,8],[16,9]],
-        coins:[[7,8],[10,9],[13,8],[16,9]], rainbow:[[7,8],[9,9],[11,8],[13,9],[15,8]],
+    // Coat patterns are retained and redistributed over the seated torso.
+    const coatMarks = {
+        mackerel:[[8,11],[10,12],[14,11],[16,12]], classic:[[8,12],[12,11],[16,13]],
+        tabby:[[9,11],[12,13],[15,11]], 'bold-stripes':[[8,11],[9,11],[15,11],[16,11]],
+        rosettes:[[9,12],[12,14],[15,12]], spots:[[8,11],[12,13],[16,11]],
+        'large-spots':[[9,12],[13,11],[16,14]], ticked:[[8,11],[10,12],[14,12],[16,11]],
+        calico:[[8,11],[9,12],[15,11],[16,12]], tortie:[[8,12],[11,11],[15,13]],
+        tuxedo:[[11,15],[12,15],[13,15]], van:[[14,11],[15,11]],
+        points:[[8,12],[16,12]], mitted:[[8,12],[16,12]], smoke:[[9,12],[12,11],[15,12]],
+        tipped:[[8,11],[11,11],[14,11],[16,11]], frost:[[9,11],[12,13],[15,11]],
+        holly:[[8,11],[15,12],[16,11]], candy:[[9,11],[12,13],[15,11]],
+        snow:[[9,12],[12,11],[15,13]], icing:[[8,11],[10,11],[14,11],[16,11]],
+        antlers:[[9,12],[12,11],[15,12]], pumpkin:[[8,11],[11,13],[15,11]],
+        stars:[[8,11],[12,13],[16,11]], ghost:[[9,11],[15,12]], cape:[[8,11],[9,13],[10,14]],
+        dragon:[[8,11],[10,13],[13,11],[15,13]], 'ice-scales':[[8,11],[10,13],[13,11],[15,13]],
+        constellation:[[8,11],[11,13],[15,11]], flame:[[8,11],[10,12],[13,11],[15,12]],
+        galaxy:[[8,11],[11,13],[15,11]], filigree:[[8,11],[11,12],[15,11]],
+        moon:[[9,11],[12,13],[15,11]], petals:[[8,11],[11,13],[15,11]],
+        coins:[[9,11],[12,13],[15,11]], rainbow:[[8,11],[10,12],[12,11],[14,12],[16,11]]
     }[s.pattern] ?? [];
-    markings.forEach(([x,y],i) => pixel(x,y,i%2 ? s.detail : s.shade));
+    coatMarks.forEach(([x,y],i) => pixel(x,y,i%2 ? s.detail : s.shade));
     if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern))
-        furTuft([[8,7],[12,7],[16,7]],s.light);
-    if (s.pattern==='pumpkin') furTuft([[8,7],[9,7],[10,7],[11,7],[12,7]],s.light);
-    if (s.pattern==='holly') furTuft([[15,7],[16,7],[16,6]],s.accent);
-    if (s.pattern==='candy' || s.pattern==='icing') furTuft([[8,10],[9,10],[12,10],[13,10]],s.light);
+        dots([[9,10],[13,10],[16,12]],s.light);
+    if (s.pattern === 'holly') dots([[15,10],[16,10],[16,9]],s.accent);
+    if (s.pattern === 'pumpkin') dots([[10,10],[11,10],[12,10],[13,10]],s.light);
 
-    // Neck and shoulder transition.
-    for (let x=16;x<=19;x++) for (let y=7;y<=12;y++) pixel(x,y,s.body);
-    furTuft([[17,6],[18,6],[19,7],[19,8]],s.light);
+    // Two little front paws and tucked feet anchor the seated pose.
+    dots([[8,16],[9,16],[10,16],[14,16],[15,16],[16,16]],s.body);
+    dots([[8,17],[9,17],[10,17],[14,17],[15,17],[16,17]],s.shade);
+    dots([[9,17],[15,17]],s.light);
 
-    // Small feline head, visibly separate from the torso.
-    furTuft([[17,5],[18,4],[19,4],[20,4],[21,5],[22,6],[22,7],[22,8],[21,9],[20,10],[19,10],[18,9],[17,8]],s.body);
-    // Pointed ears, or special ear silhouettes for event/rare cats.
-    furTuft([[18,5],[18,4],[19,3],[20,4],[20,5],[21,5],[21,4],[22,3],[23,4],[23,5]],s.body);
-    furTuft([[19,4],[19,5],[22,4],[22,5]],s.accent);
-    if (s.ears==='tufted' || s.ears==='huge' || s.ears==='horns' || s.ears==='crown')
-        furTuft([[17,3],[18,2],[19,3],[22,3],[23,2]],s.light);
-    if (s.ears==='folded') furTuft([[18,4],[19,5],[21,4],[22,5]],s.shade);
-    if (s.ears==='horns') furTuft([[18,2],[19,1],[20,2],[22,2],[23,1]],s.accent);
-    if (s.ears==='crown') furTuft([[19,2],[20,1],[21,2],[22,1],[23,2]],s.light);
-    if (s.ears==='moon' || s.ears==='star') furTuft([[19,2],[22,2]],s.accent);
+    // Head and pointed ears: the face is deliberately simple and expressive.
+    mask([
+        '...##....##...',
+        '..####..####..',
+        '.############.',
+        '##############',
+        '##############',
+        '##############',
+        '.############.',
+        '..##########..'
+    ],5,1,ink);
+    mask([
+        '..##....##..',
+        '.##########.',
+        '############',
+        '############',
+        '############',
+        '.##########.'
+    ],6,2,s.body);
+    dots([[7,3],[8,3],[16,3],[17,3]],s.accent);
+    if (s.ears === 'folded') dots([[7,3],[8,4],[16,4],[17,3]],s.shade);
+    if (s.ears === 'tufted' || s.ears === 'huge')
+        dots([[6,2],[7,1],[17,1],[18,2]],s.light);
+    if (s.ears === 'horns')
+        dots([[7,1],[8,0],[9,1],[15,1],[16,0],[17,1]],s.accent);
+    if (s.ears === 'crown')
+        dots([[9,1],[10,0],[11,1],[13,1],[14,0],[15,1]],s.light);
+    if (s.ears === 'moon' || s.ears === 'star')
+        dots([[8,1],[16,1]],s.accent);
 
-    // Face, eye shine, nose, muzzle and three whiskers.
-    const blink = sleeping || (t%110>=106 && t%110<=108);
-    pixel(20,7,blink?s.detail:'#17151c'); pixel(21,7,s.light);
-    pixel(22,8,s.accent);
-    furTuft([[20,8],[21,9],[22,9]],s.light);
-    furTuft([[22,7],[23,6],[23,8],[22,10],[21,10]],s.light);
-    if (state==='curious' || state==='scratch') pixel(20,6,s.accent);
-    if (s.fur==='hairless') furTuft([[19,8],[20,9],[21,8]],s.shade);
+    // Eyes, tiny nose, muzzle and whiskers follow the reference's cute pixel face.
+    const blink = sleeping || (t % 110 >= 106 && t % 110 <= 108);
+    if (blink) {
+        dots([[9,6],[10,6],[15,6],[16,6]],s.detail);
+    } else {
+        pixel(9,6,ink); pixel(10,6,s.light);
+        pixel(15,6,ink); pixel(16,6,s.light);
+    }
+    pixel(12,7,s.accent);
+    dots([[11,8],[12,8],[13,8]],s.light);
+    pixel(12,9,ink);
+    dots([[7,7],[8,7],[6,6],[17,7],[18,7],[19,6]],s.light);
+    if (state === 'curious' || state === 'scratch') pixel(12,6,s.accent);
+    if (sleeping) dots([[10,5],[14,5]],s.detail);
 
-    // Headphones are drawn over the ears while an active music stream is detected.
+    // Headphones wrap around the ears while a music stream is detected.
     if (musicPlaying) {
-        furTuft([[18,3],[19,2],[20,2],[21,2],[22,2],[23,3]],'#252532');
-        furTuft([[18,3],[18,4],[18,5],[23,3],[23,4],[23,5]],'#252532');
-        furTuft([[17,4],[17,5],[18,5],[22,5],[23,5],[23,4]],'#6ed6df');
-        pixel(18,4,'#b5f4f5'); pixel(23,4,'#b5f4f5');
+        dots([[7,3],[7,2],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,2]],'#252532');
+        dots([[7,3],[7,4],[17,3],[17,4]],'#6ed6df');
+        pixel(7,4,'#b5f4f5'); pixel(17,4,'#b5f4f5');
     }
 
-    // Small decorative traits for rare/event species.
-    if (s.rarity==='rare') {
-        furTuft([[12,6],[13,5],[14,6]],s.accent);
-        if (s.pattern.includes('dragon')) furTuft([[17,2],[18,1],[19,2],[21,2],[22,1],[23,2]],s.shade);
+    // Small seasonal/rare details remain visible without changing the base silhouette.
+    if (s.rarity === 'rare') {
+        dots([[11,10],[12,10],[13,10]],s.accent);
+        if (s.pattern.includes('dragon')) dots([[8,0],[9,0],[16,0],[17,0]],s.shade);
     }
-    if (s.pattern==='stars' || s.pattern==='galaxy' || s.pattern==='constellation')
-        furTuft([[6,6],[11,6],[15,7]],s.light);
-    if (s.pattern==='rainbow') furTuft([[6,7],[9,7],[12,7],[15,7]],s.accent);
+    if (s.pattern === 'stars' || s.pattern === 'galaxy' || s.pattern === 'constellation')
+        dots([[7,10],[12,14],[17,10]],s.light);
+    if (s.pattern === 'rainbow')
+        dots([[8,10],[10,10],[12,10],[14,10],[16,10]],s.accent);
+    if (grooming && t % 12 < 7) dots([[16,8],[17,7]],s.light);
+    if (state === 'drag') dots([[10,1],[11,0],[12,1]],s.accent);
+    if (walk && t % 6 < 3) dots([[8,18],[15,18]],s.light);
+    if (jumping) dots([[7,16],[17,16]],s.light);
 
-    if (sleeping) {
-        furTuft([[20,7],[21,7]],s.detail);
-        pixel(22,3,s.light); pixel(23,2,s.light);
-    }
-    if (state==='drag') {
-        furTuft([[19,3],[20,2],[21,3]],s.accent);
-    }
-    if (grooming && t%12<7) furTuft([[19,9],[18,8],[17,7]],s.light);
-    if (climbing) furTuft([[16,11],[17,10],[18,9]],s.light);
-    if (jumping) furTuft([[7,15],[8,16],[17,15],[18,16]],s.light);
-    if (state==='scratch' && t%8<4) furTuft([[22,5],[23,4]],s.accent);
-
-    // Tiny floating accent near the tail makes its movement readable.
-    if (walk && gait%3===0) pixel(3,12,s.light);
-    if (state==='drag' && grabPoint) {
-        const gx=Math.max(1,Math.min(GRID-2,Math.round(grabPoint.x)));
-        const gy=Math.max(1,Math.min(GRID_HEIGHT-2,Math.round(grabPoint.y)));
-        pixel(gx,gy,s.accent); pixel(gx,gy-1,s.light);
+    if (state === 'drag' && grabPoint) {
+        const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
+        const gy = Math.max(1, Math.min(GRID_HEIGHT - 2, Math.round(grabPoint.y)));
+        pixel(gx, gy, s.accent);
+        pixel(gx, gy - 1, s.light);
     }
     cr.restore();
 }
