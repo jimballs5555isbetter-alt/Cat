@@ -620,7 +620,6 @@ export default class PixelPawsExtension extends Extension {
         }
     }
 
-    _checkFocusedApp(_now) { /* ChatGPT thought bubbles are intentionally disabled. */ }
 
     savePosition() {
         if (!this._actor || !this.settings) return;
@@ -756,7 +755,6 @@ export default class PixelPawsExtension extends Extension {
             if (this._thoughtBubble) this._thoughtBubble.setKind('grab');
             return GLib.SOURCE_CONTINUE;
         }
-        this._checkFocusedApp(now);
         if (!this.settings.get_boolean('animations-enabled')) {
             if (this._thoughtBubble) {
                 this._thoughtBubble.setKind(now < this._thoughtUntil ? this._thoughtKind : '');
