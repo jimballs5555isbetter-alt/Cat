@@ -2,7 +2,7 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","[EVENT] Winter Frost","[EVENT] Christmas Elf","[EVENT] Candy Cane","[EVENT] Snowflake","[EVENT] Gingerbread","[EVENT] Reindeer","[EVENT] Pumpkin Jack","[EVENT] Midnight Witch","[EVENT] Ghost Kitty","[EVENT] Vampire Velvet","[RARE] Ember Dragon","[RARE] Frost Dragon","[RARE] Celestial Dragon","[RARE] Phoenix","[RARE] Galaxy Nebula","[RARE] Royal Gold","[RARE] Lunar Spirit","[EVENT] Sakura Blossom","[RARE] Treasure Hoard","[EVENT] Rainbow Prism","Cream Tabby","Blue Point","Silver Cloud","Calico Queen","Forest Sprite","Bubblegum","Void Kitty","Strawberry Cream"];
+const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","Winter Frost","Christmas Elf","Candy Cane","Snowflake","Gingerbread","Reindeer","Pumpkin Jack","Midnight Witch","Ghost Kitty","Vampire Velvet","Ember Dragon","Frost Dragon","Celestial Dragon","Phoenix","Galaxy Nebula","Royal Gold","Lunar Spirit","Sakura Blossom","Treasure Hoard","Rainbow Prism","Khao Manee","Turkish Van","Lykoi","Korat","Forest Sprite","Bubblegum","Void Kitty","Strawberry Cream","Siberian","Ocicat","Havana Brown","Somali Fox","Snow Bengal","Cinnamon Curl","Lilac Smoke","Copper Abyssinian","Black Smoke","White Tiger","Leopard Snow","Apricot Paws","Blue Cream","Smoke Tuxedo","Silver Tabby","Chocolate Point","Caramel Curl","Piebald","Red Marble","Blue Tabby","Lilac Point","Golden Chinchilla","Black Panther","Marble Bengal","Vanilla Bean","Peach Blossom","Arctic Lynx","Marshmallow","Moss Tiger","Blueberry","Opal","Cocoa Bean","Panda","Dune Sand","Neon Comet","Rose Quartz","Storm Cloud"];
 
 export default class PixelPawsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -10,11 +10,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: '63 designs: 43 breed-inspired cats plus 20 seasonal and rare event cats. Choose a body shape below.',
+            description: '100 designs: breed-inspired, seasonal, fantasy and rare cats. Choose a body shape below.',
         });
         const model = Gtk.StringList.new(SKINS);
         const skin = new Adw.ComboRow({
-            title: 'Cat skin', subtitle: '63 cats: breed, seasonal event and rare designs', model,
+            title: 'Cat skin', subtitle: '100 cats: breed, seasonal, fantasy and rare designs', model,
             selected: settings.get_int('skin'),
         });
         skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
@@ -45,9 +45,9 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         behaviour.add(wander);
         page.add(behaviour);
 
-        const controls = new Adw.PreferencesGroup({ title: 'Controls' });
+        const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });
         controls.add(new Adw.ActionRow({
-            title: 'Move your cat', subtitle: 'Drag with the left mouse button. The cat tracks the pointer directly and saves its position.',
+            title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a snack or a special skin-themed treat.',
         }));
         controls.add(new Adw.ActionRow({
             title: 'Enable or disable', subtitle: 'Use the switch in GNOME Extensions. Disabling removes the cat and stops its timer.',
