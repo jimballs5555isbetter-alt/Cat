@@ -417,6 +417,7 @@ export default class PixelPawsExtension extends Extension {
         Main.layoutManager.addChrome(this._thoughtBubble, { affectsStruts: false, trackFullscreen: false });
         this._thoughtUntil = 0;
         this._lastFocusWindow = null;
+        this._lastFocusToken = '';
         const monitor = Main.layoutManager.primaryMonitor;
         const sx = this.settings.get_int('position-x');
         const sy = this.settings.get_int('position-y');
@@ -471,10 +472,12 @@ export default class PixelPawsExtension extends Extension {
 
     _checkFocusedApp(now) {
         const win = global.display.focus_window;
-        if (win === this._lastFocusWindow) return;
-        this._lastFocusWindow = win;
         const title = (win?.get_title?.() ?? '').toLowerCase();
         const wmClass = (win?.get_wm_class?.() ?? '').toLowerCase();
+        const token = String(win) + '|' + title + '|' + wmClass;
+        if (token === this._lastFocusToken) return;
+        this._lastFocusWindow = win;
+        this._lastFocusToken = token;
         if (title.includes('chatgpt') || wmClass.includes('chatgpt')) {
             this._thoughtUntil = now + 3000000;
         }
@@ -603,6 +606,7 @@ export default class PixelPawsExtension extends Extension {
     _tick() {
         if (!this._actor) return GLib.SOURCE_REMOVE;
         this._actor.frame++;
+        const now = GLib.get_monotonic_time();
         if (this._actor.dragging) {
             const [dx, dy] = this._actor.get_position();
             const tx = this._actor.dragTargetX ?? dx;
@@ -621,7 +625,6 @@ export default class PixelPawsExtension extends Extension {
             return GLib.SOURCE_CONTINUE;
         }
 
-        const now = GLib.get_monotonic_time();
         const idleFor = (now - this._lastAction) / 1000000;
         this._checkFocusedApp(now);
         let [x, y] = this._actor.get_position();
