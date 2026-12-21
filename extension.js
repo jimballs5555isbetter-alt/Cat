@@ -206,24 +206,37 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     }
 
     if (type === 'dogs') {
-        // Compact side-facing puppy: distinct head, floppy ear, muzzle and four paws.
-        rows([[7,16],[5,18],[4,19],[3,20],[2,20],[2,19],[3,18],[5,17]], 0, 5, ink);
-        rows([[7,15],[5,17],[4,18],[3,19],[2,19],[2,18],[3,17],[5,16]], 0, 5, body);
-        rows([[8,12],[7,13],[6,13],[6,12]], 0, 5, shadow);
-        rows([[9,15],[8,17],[8,18]], 0, 7, cream);
-        // Ears and muzzle.
-        rows([[5,8],[4,9],[4,10],[5,10],[6,9]], 0, 6, shadow);
-        rows([[8,13],[8,16],[9,17]], 0, 5, cream);
-        pixel(16, 8, ink); pixel(17, 8, white);
-        pixel(20, 10, ink);
-        pixel(18, 12, blush); pixel(19, 12, blush);
-        // Legs are kept inside the 20-pixel canvas.
-        rows([[4,7],[4,7]], 0, 15, ink);
-        rows([[5,6],[5,6]], 0, 15, cream);
-        rows([[11,13],[11,13]], 0, 15, ink);
-        rows([[12,12],[12,12]], 0, 15, cream);
-        // Tail.
-        rows([[18,20],[19,21],[18,20]], 0, 8, body);
+        // Front-facing golden puppy: floppy ears, broad muzzle, chest and four paws.
+        // Keep the silhouette compact and clearly different from the round hamster.
+        rows([[5,8],[3,10],[2,11],[2,11],[3,10],[4,9]], 0, 2, ink);
+        rows([[6,8],[4,10],[3,11],[3,11],[4,10],[5,9]], 0, 2, body);
+        // Rear body and chest.
+        rows([[8,15],[6,17],[5,18],[5,18],[6,17],[7,16],[8,15]], 0, 8, ink);
+        rows([[9,14],[7,16],[6,17],[6,17],[7,16],[8,15]], 0, 8, body);
+        rows([[10,13],[9,14],[9,14],[10,13]], 0, 10, cream);
+        // Head with two unmistakable floppy ears.
+        rows([[8,15],[6,17],[5,18],[4,19],[4,19],[5,18],[6,17],[8,15]], 0, 1, ink);
+        rows([[8,15],[7,16],[6,17],[5,18],[5,18],[6,17],[7,16]], 0, 1, body);
+        rows([[5,7],[4,8],[4,8],[5,7],[6,7]], 0, 3, shadow);
+        rows([[16,18],[17,19],[17,19],[16,18],[15,17]], 0, 3, shadow);
+        // Cream blaze and long puppy muzzle.
+        rows([[10,13],[9,14],[9,14]], 0, 5, cream);
+        rows([[9,14],[8,15],[8,15],[9,14]], 0, 9, cream);
+        // Eyes, nose, mouth and rosy cheeks.
+        pixel(8, 7, ink); pixel(9, 7, white);
+        pixel(15, 7, ink); pixel(16, 7, white);
+        pixel(11, 10, ink); pixel(12, 10, ink); pixel(13, 10, ink);
+        pixel(12, 11, ink); pixel(11, 12, ink); pixel(13, 12, ink);
+        pixel(7, 10, blush); pixel(8, 11, blush);
+        pixel(16, 10, blush); pixel(17, 11, blush);
+        // Short legs and paws, visibly attached to the body.
+        rows([[7,9],[7,9]], 0, 16, ink);
+        rows([[8,8],[8,8]], 0, 16, cream);
+        rows([[11,13],[11,13]], 0, 16, ink);
+        rows([[12,12],[12,12]], 0, 16, body);
+        // Small wagging tail.
+        rows([[17,19],[18,20],[18,20]], 0, 9, ink);
+        rows([[18,19],[19,20]], 0, 9, body);
     } else if (type === 'mushrooms') {
         // Preserve the existing mushroom silhouette; only refine cap shine, spots and stem shading.
         rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[1,22],[3,20]], 0, 2, ink);
@@ -241,26 +254,26 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         pixel(11, 17, blush); pixel(12, 17, blush);
         pixel(13, 17, blush); pixel(8, 16, blush); pixel(17, 16, blush);
     } else if (type === 'hamsters') {
-        // Small round hamster with separate ears, cheek pouches and tiny feet.
-        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[0,23],[1,22],[2,21],[3,20],[5,18],[8,15]], 0, 3, ink);
-        rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[0,23],[1,22],[2,21],[3,20],[5,18]], 0, 2, body);
-        // Ears.
-        rows([[7,9],[6,10]], 0, 2, shadow);
-        rows([[7,9],[6,10]], 0, 3, blush);
-        rows([[15,17],[14,18]], 0, 2, shadow);
-        rows([[15,17],[14,18]], 0, 3, blush);
-        // Cream face and belly patches.
-        rows([[8,15],[7,16],[7,16],[8,15],[9,14]], 0, 10, cream);
-        pixel(7, 10, cream); pixel(8, 11, cream);
-        pixel(16, 10, cream); pixel(15, 11, cream);
-        // Eyes, nose, whisker dots and feet.
-        pixel(8, 8, ink); pixel(9, 8, white);
-        pixel(15, 8, ink); pixel(16, 8, white);
+        // Smaller compact hamster, with rounded ears and unmistakable cheek pouches.
+        rows([[9,14],[6,17],[4,19],[3,20],[3,20],[4,19],[5,18],[6,17],[9,14]], 0, 4, ink);
+        rows([[9,14],[7,16],[5,18],[4,19],[4,19],[5,18],[6,17],[8,15]], 0, 3, body);
+        // Tiny rounded ears.
+        rows([[7,9],[6,10]], 0, 3, shadow);
+        rows([[7,9],[6,10]], 0, 4, blush);
+        rows([[15,17],[14,18]], 0, 3, shadow);
+        rows([[15,17],[14,18]], 0, 4, blush);
+        // Pale face mask and prominent hamster cheeks.
+        rows([[9,14],[8,15],[8,15],[9,14],[10,13]], 0, 9, cream);
+        rows([[7,9],[6,10]], 0, 11, cream);
+        rows([[14,16],[13,17]], 0, 11, cream);
+        // Small eyes, nose and mouth.
+        pixel(8, 9, ink); pixel(9, 9, white);
+        pixel(15, 9, ink); pixel(16, 9, white);
         pixel(11, 12, ink); pixel(12, 12, blush); pixel(13, 12, blush);
-        pixel(6, 13, blush); pixel(7, 14, blush);
-        pixel(17, 13, blush); pixel(18, 14, blush);
+        pixel(12, 13, ink);
+        // Tiny feet beneath the reduced body.
         rows([[7,9],[15,17]], 0, 17, ink);
-        rows([[7,8],[16,17]], 0, 18, cream);
+        rows([[8,9],[15,16]], 0, 18, cream);
     } else {
         // Side-view fish with a clear tail, body, top/bottom fins and gill.
         rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18],[14,16]], 0, 5, ink);
