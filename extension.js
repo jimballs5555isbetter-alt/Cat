@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
@@ -44,18 +45,43 @@ const SKINS = [
     { name: 'LaPerm', body: '#c28d62', shade: '#79533e', light: '#f5d6ae', accent: '#d99bad', detail: '#4b332a', fur:'curly', pattern:'mackerel', build:'slim', tail:'plume', ears:'tufted' },
     { name: 'Savannah', body: '#d5b477', shade: '#755738', light: '#f7e2b4', accent: '#d79aa6', detail: '#493522', fur:'short', pattern:'large-spots', build:'tall', tail:'ringed', ears:'huge' },
     { name: 'Highland Lynx', body: '#b88e6e', shade: '#71513f', light: '#f1d7b6', accent: '#d99aaa', detail: '#4a342c', fur:'shaggy', pattern:'classic', build:'stocky', tail:'bob', ears:'tufted' },
+
+    // Seasonal and rare unlock-style designs (kept selectable; no timed lockout).
+    { name: 'Winter Frost', body: '#b8d9e8', shade: '#668aa7', light: '#ffffff', accent: '#9fe8ff', detail: '#38536f', fur:'double', pattern:'frost', build:'large', tail:'plume', ears:'tufted', rarity:'event' },
+    { name: 'Christmas Elf', body: '#287c56', shade: '#174b3a', light: '#f2e7c9', accent: '#d84d4d', detail: '#103a2c', fur:'plush', pattern:'holly', build:'round', tail:'plume', ears:'tufted', rarity:'event' },
+    { name: 'Candy Cane', body: '#f4e8df', shade: '#c64d57', light: '#ffffff', accent: '#e15b67', detail: '#7e3039', fur:'short', pattern:'candy', build:'slim', tail:'long', ears:'normal', rarity:'event' },
+    { name: 'Snowflake', body: '#eaf7ff', shade: '#9fc9e2', light: '#ffffff', accent: '#8ad9ff', detail: '#547f9c', fur:'silky', pattern:'snow', build:'slender', tail:'plume', ears:'large', rarity:'event' },
+    { name: 'Gingerbread', body: '#a76536', shade: '#6b3e2b', light: '#f7d9a8', accent: '#f2a1a1', detail: '#4a2a20', fur:'short', pattern:'icing', build:'cobby', tail:'thick', ears:'normal', rarity:'event' },
+    { name: 'Reindeer', body: '#9b6848', shade: '#60402f', light: '#eacba6', accent: '#c84e55', detail: '#432b22', fur:'dense', pattern:'antlers', build:'large', tail:'thick', ears:'tufted', rarity:'event' },
+    { name: 'Pumpkin Jack', body: '#e28a36', shade: '#a84d24', light: '#ffd18a', accent: '#5d9b5c', detail: '#61351f', fur:'short', pattern:'pumpkin', build:'round', tail:'curled', ears:'pointed', rarity:'event' },
+    { name: 'Midnight Witch', body: '#343044', shade: '#171522', light: '#c9b9f5', accent: '#8f6ed0', detail: '#0e0c18', fur:'shaggy', pattern:'stars', build:'slim', tail:'plume', ears:'tufted', rarity:'event' },
+    { name: 'Ghost Kitty', body: '#e9e9ed', shade: '#9c9eaa', light: '#ffffff', accent: '#a9b8d8', detail: '#626575', fur:'soft', pattern:'ghost', build:'floaty', tail:'wispy', ears:'pointed', rarity:'event' },
+    { name: 'Vampire Velvet', body: '#4b243c', shade: '#211323', light: '#d8c1d8', accent: '#c44b64', detail: '#120b17', fur:'velvet', pattern:'cape', build:'sleek', tail:'long', ears:'pointed', rarity:'event' },
+    { name: 'Ember Dragon', body: '#b74c32', shade: '#642a2c', light: '#ffcb78', accent: '#e47a45', detail: '#381b24', fur:'scales', pattern:'dragon', build:'muscular', tail:'spade', ears:'horns', rarity:'rare' },
+    { name: 'Frost Dragon', body: '#70b8d1', shade: '#356d91', light: '#e4fbff', accent: '#9de7ef', detail: '#23465f', fur:'scales', pattern:'ice-scales', build:'muscular', tail:'spade', ears:'horns', rarity:'rare' },
+    { name: 'Celestial Dragon', body: '#8c78c9', shade: '#493e83', light: '#fff0c7', accent: '#d8a9f2', detail: '#29224f', fur:'scales', pattern:'constellation', build:'large', tail:'spade', ears:'horns', rarity:'rare' },
+    { name: 'Phoenix', body: '#e45b36', shade: '#9b2f35', light: '#ffe19a', accent: '#f6a64b', detail: '#5d2430', fur:'feathered', pattern:'flame', build:'athletic', tail:'flame', ears:'tufted', rarity:'rare' },
+    { name: 'Galaxy Nebula', body: '#4f4b9b', shade: '#26244f', light: '#e8d8ff', accent: '#e18fc9', detail: '#171633', fur:'cosmic', pattern:'galaxy', build:'slim', tail:'nebula', ears:'star', rarity:'rare' },
+    { name: 'Royal Gold', body: '#c69b39', shade: '#76511e', light: '#fff0b2', accent: '#e4b7c8', detail: '#493216', fur:'silky', pattern:'filigree', build:'regal', tail:'plume', ears:'crown', rarity:'rare' },
+    { name: 'Lunar Spirit', body: '#aab4d8', shade: '#59658f', light: '#ffffff', accent: '#d3c2ff', detail: '#343d64', fur:'mist', pattern:'moon', build:'slender', tail:'wispy', ears:'moon', rarity:'rare' },
+    { name: 'Sakura Blossom', body: '#e8a7bd', shade: '#a95d7b', light: '#fff0f4', accent: '#f4c7d9', detail: '#67344f', fur:'silky', pattern:'petals', build:'slim', tail:'plume', ears:'normal', rarity:'event' },
+    { name: 'Treasure Hoard', body: '#b88935', shade: '#6d4b20', light: '#ffe9a6', accent: '#67b59a', detail: '#3f2b16', fur:'dense', pattern:'coins', build:'cobby', tail:'thick', ears:'tufted', rarity:'rare' },
+    { name: 'Rainbow Prism', body: '#9c86d5', shade: '#5e4b9a', light: '#ffffff', accent: '#f2a7cf', detail: '#382c69', fur:'soft', pattern:'rainbow', build:'athletic', tail:'plume', ears:'large', rarity:'event' },
 ];
-const SIZE = 64;
-const GRID = 16;
+const SIZE = 120;
+const CAT_HEIGHT = 96;
+const GRID = 24;
+const GRID_HEIGHT = 20;
 const TICK_MS = 33; // 30 FPS target; real frame delivery depends on GNOME scheduling.
 const WALK_SPEED = 2.0;
 const JUMP_DURATION = 0.72;
-const FOOT_OFFSET = 56;
+const FOOT_OFFSET = 88;
 const GRAVITY = 0.62;
 const MAX_FALL_SPEED = 9;
 const CLIMB_DURATION = 0.95;
 const CURSOR_NOTICE_DISTANCE = 230;
 const CURSOR_SCRATCH_DISTANCE = 92;
+const MUSIC_POLL_MS = 4000;
 
 function px(cr, x, y, color) {
     cr.setSourceRGBA(
@@ -66,238 +92,189 @@ function px(cr, x, y, color) {
     cr.fill();
 }
 
-function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null) {
+function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false) {
     cr.save();
     cr.setOperator(0);
     cr.paint();
     cr.setOperator(2);
-    cr.scale(width / GRID, height / GRID);
+    cr.scale(width / GRID, height / GRID_HEIGHT);
 
     const s = SKINS[skinIndex] ?? SKINS[0];
     const t = frame;
-    const walk = state === 'walk';
+    const walk = state === 'walk' || state === 'chase';
     const sleeping = state === 'sleep';
     const jumping = state === 'jump';
     const falling = state === 'fall';
     const climbing = state === 'climb';
     const grooming = state === 'groom';
     const landing = state === 'land';
+    const gait = t % 6;
+    const step = [-1, 0, 1, 1, 0, -1][gait];
+    const lift = [0, 1, 1, 0, -1, -1][gait];
+    const bob = walk ? [0, -0.25, -0.55, -0.25, 0, 0.15][gait] :
+        sleeping ? Math.sin(t * 0.13) * 0.12 : jumping ? -1.2 : falling ? 0.8 :
+        climbing ? Math.sin(t * 0.45) * 0.35 : landing ? [1,0.5,0.2,0][Math.min(t,3)] : Math.sin(t*0.08)*0.08;
+    const swish = sleeping ? Math.round(Math.sin(t*0.12)) :
+        Math.round(Math.sin(t*(walk ? 0.55 : 0.18))*1.5);
 
-    let bob = 0;
-    let squash = 1;
-    let stretch = 1;
-    if (walk) bob = [0, -0.15, -0.45, -0.15][t % 4];
-    else if (jumping || falling) {
-        stretch = 1.08 + Math.sin(Math.PI * jumpProgress) * 0.12;
-        squash = 0.94;
-    } else if (climbing) bob = [0, -0.15, 0, 0.15][t % 4];
-    else if (landing) squash = [0.78, 0.88, 0.96, 1][Math.min(t, 3)];
-    else if (sleeping) { bob = Math.sin(t * 0.16) * 0.08; squash = 1.08; stretch = 0.92; }
-    else bob = Math.sin(t * 0.12) * 0.08;
-
-    cr.translate(8, 8 + bob);
+    cr.translate(12, 9 + bob);
     cr.scale(facing < 0 ? -1 : 1, 1);
-    cr.scale(1 / squash, stretch);
-    cr.translate(-8, -8);
+    cr.translate(-12, -9);
 
-    // Long raised tail with a swishing tip.
-    const swish = sleeping ? Math.round(Math.sin(t * 0.12)) : Math.round(Math.sin(t * (walk ? 0.7 : 0.2)) * 1.2);
-    let tail = sleeping
-        ? [[12,10],[13,10],[14,9],[14,8],[13,8],[12,9]]
-        : [[12,9],[13,8],[14,7 + swish],[14,6 + swish],[13,5 + swish]];
-    if (s.tail === 'plume') tail = [[12,9],[13,8],[14,7+swish],[15,6+swish],[15,5+swish],[14,4+swish],[13,5+swish],[14,6+swish]];
-    if (s.tail === 'bob') tail = [[12,9],[13,8],[14,8],[14,9]];
-    if (s.tail === 'whip') tail = [[12,9],[13,8],[14,7+swish],[15,6+swish],[15,5+swish]];
-    if (s.tail === 'thick') tail = [[12,9],[13,8],[14,7+swish],[15,6+swish],[15,7+swish],[14,8+swish]];
-    if (s.tail === 'ringed') tail = [[12,9],[13,8],[14,7+swish],[15,6+swish],[15,5+swish]];
-    tail.forEach(([x,y], i) => px(cr,x,y,(i % 3 === 1 && s.pattern !== 'solid') ? s.shade : (i < 2 ? s.shade : s.body)));
-    px(cr, sleeping ? 12 : 13, sleeping ? 9 : 5 + swish, s.light);
-    if (s.tail === 'plume') [[13,4+swish],[14,3+swish],[15,4+swish]].forEach(([x,y]) => px(cr,x,y,s.light));
+    const pixel = (x,y,color) => px(cr,x,y,color);
+    const furTuft = (coords,color) => coords.forEach(([x,y]) => pixel(x,y,color));
 
-    // Full feline torso: long back, chest, belly and haunches.
-    const torso = [
-        '.....########...',
-        '....##########..',
-        '...###########..',
-        '...###########..',
-        '....##########..',
+    // Tail silhouette first so it sits behind the long feline body.
+    let tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish]];
+    if (s.tail === 'plume') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,7+swish],[1,6+swish],[2,6+swish]];
+    if (s.tail === 'thick') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,8+swish],[1,9+swish]];
+    if (s.tail === 'bob') tail = [[6,10],[4,10],[3,9],[2,9]];
+    if (s.tail === 'whip') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish]];
+    if (s.tail === 'ringed') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish]];
+    if (s.tail === 'spade') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish],[1,5+swish],[2,6+swish]];
+    if (s.tail === 'flame') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish],[1,7+swish]];
+    if (s.tail === 'wispy' || s.tail === 'nebula') tail = [[6,10],[4,10],[3,9+swish],[2,8+swish],[1,7+swish],[0,6+swish]];
+    tail.forEach(([x,y],i) => pixel(x,y, i%3===0 ? s.shade : s.body));
+    if (s.tail === 'spade') furTuft([[0,5+swish],[1,5+swish],[2,6+swish]],s.accent);
+    if (s.tail === 'flame') furTuft([[0,5+swish],[1,6+swish],[2,7+swish]],s.light);
+    if (s.tail === 'plume') furTuft([[0,5+swish],[1,5+swish],[2,6+swish],[1,7+swish]],s.light);
+
+    // Four long, distinct legs with a diagonal six-step walking cycle.
+    let legPose = [
+        [7 + step, 12 + lift], [10 - step, 12 - lift],
+        [16 - step, 12 - lift], [19 + step, 12 + lift],
     ];
-    torso.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') px(cr,rx,ry + 7,s.body);
-    }));
-    // Breed-specific silhouette and coat texture.
-    if (['cobby','round','stocky','large','giant'].includes(s.build)) {
-        [[4,8],[4,9],[12,8],[12,9],[7,11],[8,11]].forEach(([x,y]) => px(cr,x,y,s.body));
-    } else if (['slender','ultra-slim','lean','tall','slim'].includes(s.build)) {
-        [[4,9],[12,9],[6,11],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    if (!walk) {
+        if (sleeping) legPose = [[7,13],[10,13],[16,13],[19,13]];
+        else if (jumping || falling) legPose = [[7,12],[10,14],[16,12],[19,14]];
+        else if (climbing) legPose = [[7,12],[10,10],[16,10],[19,12]];
+        else if (landing) legPose = [[7,13],[10,13],[16,13],[19,13]];
+        else legPose = [[7,12],[10,12],[16,12],[19,12]];
     }
-    if (s.fur === 'long' || s.fur === 'shaggy' || s.fur === 'double' || s.fur === 'plush') {
-        [[4,7],[5,6],[6,6],[7,6],[9,6],[10,6],[11,6],[12,7],[4,10],[12,10]].forEach(([x,y]) => px(cr,x,y,s.body));
-        [[5,11],[7,11],[9,11],[11,11]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    }
-    if (s.fur === 'rex' || s.fur === 'curly' || s.fur === 'wavy') {
-        [[5,7],[7,6],[9,7],[11,6],[6,10],[8,11],[10,10]].forEach(([x,y],i) => px(cr,x,y,i%2?s.light:s.shade));
-    }
-    if (s.fur === 'hairless') {
-        [[6,7],[8,7],[10,7],[7,9],[9,9]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    }
-    const marks = {
-        mackerel:[[7,7],[9,8],[11,9]], classic:[[6,7],[9,8],[11,7]],
-        tabby:[[6,7],[8,8],[10,7]], 'bold-stripes':[[6,7],[8,7],[10,8],[12,7]],
-        rosettes:[[7,8],[10,8],[8,9]], spots:[[6,7],[9,8],[11,7],[7,10]],
-        'large-spots':[[6,8],[9,7],[11,9]], ticked:[[6,7],[8,8],[10,7],[11,9]],
-        calico:[[5,7],[10,8],[7,10]], tortie:[[5,8],[8,7],[11,9]],
-        classic:[[6,7],[9,8],[11,7]], tuxedo:[[8,9],[9,9]],
-        van:[[9,8],[10,8]], 'mitted-points':[[5,8],[11,8]],
-        points:[[5,8],[11,8]], 'smoke':[[6,8],[8,9],[10,8]],
-        'tipped':[[6,7],[8,7],[10,7],[11,8]], wrinkles:[[6,8],[8,9],[10,8]],
-    }[s.pattern] ?? [];
-    marks.forEach(([x,y],i) => px(cr,x,y,i%2===0?s.shade:s.detail));
-    if (s.pattern === 'tuxedo' || s.pattern === 'mitted-points') {
-        [[7,8],[8,8],[9,8],[8,9]].forEach(([x,y]) => px(cr,x,y,s.light));
-    }
-    if (s.pattern === 'calico' || s.pattern === 'tortie') {
-        [[5,8],[6,7],[10,9],[11,8]].forEach(([x,y],i) => px(cr,x,y,i%2?s.body:s.shade));
-    }
-    if (s.pattern === 'rosettes' || s.pattern === 'large-spots') {
-        [[6,8],[10,8]].forEach(([x,y]) => { px(cr,x,y,s.shade); px(cr,x+1,y,s.light); });
-    }
-    [[6,8],[7,8],[8,8],[9,8],[6,9],[7,9]].forEach(([x,y]) => px(cr,x,y,s.light));
-    [[10,10],[11,10],[5,10]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    // Extra coat markings, chest fur and tiny pixel highlights.
-    [[8,7],[9,7],[10,8],[11,8]].forEach(([x,y]) => px(cr,x,y,s.light));
-    [[5,9],[5,8],[6,7]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    px(cr,8,10,s.light); px(cr,9,10,s.light);
-
-    // Four separate legs, animated in alternating pairs.
-    // Six-frame diagonal gait: fore and hind legs alternate with a clear stride.
-    const phase = t % 6;
-    const stride = [-1, 0, 1, 1, 0, -1][phase];
-    const lift = [0, 1, 1, 0, -1, -1][phase];
-    let legs = [
-        [5, 11 + lift], [6, 12 - lift],
-        [10, 11 - lift], [11, 12 + lift],
-    ];
-    if (walk) {
-        legs = [
-            [5, 11 + lift], [6, 12 - lift],
-            [10, 11 - lift], [11, 12 + lift],
-        ];
-        if (s.build === 'tall' || s.build === 'giant') legs = legs.map(([x,y]) => [x, y + (x < 8 ? 0 : 0)]);
-    } else if (jumping || falling) {
-        legs = [[5,10],[6,11],[10,10],[11,11]];
-    } else if (climbing) {
-        legs = [[5,10],[6,9],[10,9],[11,10]];
-    } else if (sleeping) {
-        legs = [[5,11],[6,11],[10,11],[11,11]];
-    } else {
-        legs = [[5,12],[6,12],[10,12],[11,12]];
-    }
-    legs.forEach(([x,y], i) => {
-        const legColor = (i === 0 || i === 3) ? s.shade : s.body;
-        px(cr,x,y,legColor);
-        px(cr,x,y+1,s.shade);
-        if (s.fur === 'long' || s.fur === 'shaggy' || s.fur === 'double')
-            px(cr,x,y-1,s.body);
-        // Tiny paw/toe highlight makes each foot read as a moving limb.
-        if (walk && phase % 3 === 0) px(cr,x + (i < 2 ? -1 : 1),y+1,s.light);
+    legPose.forEach(([x,y],i) => {
+        const col = (i===0 || i===3) ? s.shade : s.body;
+        pixel(x,y,col); pixel(x,y+1,col); pixel(x,y+2,s.shade);
+        pixel(x+(i<2?0:1),y+2,s.light);
+        if (['long','shaggy','double','plush'].includes(s.fur)) pixel(x,y-1,s.body);
     });
-    // Neck and distinct feline head, with two pointed ears.
-    const head = [
-        '..#...#.........',
-        '.###.###........',
-        '.########.......',
-        '.########.......',
-        '.########.......',
-        '..######........',
-    ];
-    head.forEach((row, ry) => [...row].forEach((c, rx) => {
-        if (c === '#') px(cr,rx,ry + 3,s.body);
-    }));
-    [[2,4],[3,4],[6,4],[7,4]].forEach(([x,y]) => px(cr,x,y,s.accent));
-    if (s.ears === 'folded') {
-        [[2,3],[3,3],[6,3],[7,3]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    } else if (s.ears === 'tufted' || s.ears === 'huge') {
-        [[1,2],[2,2],[7,2],[8,2],[1,3],[8,3]].forEach(([x,y]) => px(cr,x,y,s.body));
-    } else if (s.ears === 'small') {
-        [[2,4],[6,4]].forEach(([x,y]) => px(cr,x,y,s.body));
+
+    // Long, low torso with a lifted chest and a tapered waist.
+    for (let x=5; x<=18; x++) {
+        for (let y=8; y<=12; y++) {
+            if ((x===5 || x===18) && (y===8 || y===12)) continue;
+            if ((s.build==='slender' || s.build==='ultra-slim' || s.build==='lean') && y===12) continue;
+            pixel(x,y,s.body);
+        }
+    }
+    // Build variations are actual silhouette changes.
+    if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
+        furTuft([[6,13],[7,13],[8,13],[9,13],[10,13],[11,13],[12,13],[13,13],[14,13],[15,13],[16,13],[17,13]],s.body);
+    if (s.build==='giant' || s.build==='large')
+        furTuft([[5,9],[5,10],[18,9],[18,10],[7,7],[8,7],[15,7],[16,7]],s.body);
+    if (s.build==='floaty')
+        furTuft([[6,7],[7,7],[8,7],[15,7],[16,7],[17,7]],s.light);
+
+    // Breed-specific fur length and texture.
+    if (['long','shaggy','double','plush','woolly','soft','velvet'].includes(s.fur))
+        furTuft([[5,7],[6,7],[7,7],[8,7],[10,7],[12,7],[14,7],[16,7],[17,7],[18,8],[18,9],[18,11],[17,13],[15,14],[12,14],[9,14],[6,14]],s.body);
+    if (['shaggy','double','feathered'].includes(s.fur))
+        furTuft([[4,8],[4,9],[5,6],[8,6],[11,6],[14,6],[17,6],[19,8],[19,10],[17,14],[13,14],[8,14]],s.light);
+    if (['curly','rex','wavy','scales','cosmic'].includes(s.fur))
+        furTuft([[6,8],[8,7],[10,9],[12,7],[14,9],[16,8],[7,12],[11,11],[15,12]],s.light);
+    if (s.fur==='hairless')
+        furTuft([[7,9],[9,10],[12,9],[14,10],[16,9]],s.shade);
+
+    // Coat markings distributed along the flank.
+    const markings = {
+        mackerel:[[7,8],[9,9],[11,8],[13,9],[15,8]],
+        classic:[[7,8],[10,10],[13,8],[16,10]],
+        tabby:[[7,8],[9,10],[12,8],[15,10]],
+        'bold-stripes':[[7,8],[8,8],[11,8],[12,8],[15,8],[16,8]],
+        rosettes:[[7,9],[11,9],[15,9]], spots:[[7,8],[10,10],[13,8],[16,10]],
+        'large-spots':[[7,9],[12,8],[16,10]], ticked:[[7,8],[9,9],[11,8],[13,9],[15,8]],
+        calico:[[7,8],[8,9],[14,8],[15,9]], tortie:[[7,8],[10,9],[14,8],[16,10]],
+        tuxedo:[[11,11],[12,11]], van:[[14,8],[15,8]],
+        points:[[7,9],[16,9]], mitted:[[7,9],[16,9]],
+        smoke:[[8,9],[11,8],[14,9]], tipped:[[7,8],[10,8],[13,8],[16,8]],
+        rosettes:[[7,9],[11,9],[15,9]], frost:[[7,8],[10,10],[14,8]],
+        holly:[[7,8],[13,9],[16,8]], candy:[[8,8],[11,8],[14,8]],
+        snow:[[8,8],[12,9],[16,8]], icing:[[7,8],[9,8],[11,8],[13,8],[15,8]],
+        antlers:[[7,9],[11,8],[15,9]], pumpkin:[[7,8],[10,9],[13,8],[16,9]],
+        stars:[[7,8],[11,10],[15,8]], ghost:[[9,8],[13,9]],
+        cape:[[6,8],[7,9],[8,10],[9,11]], dragon:[[7,8],[9,10],[11,8],[13,10],[15,8]],
+        'ice-scales':[[7,8],[9,10],[11,8],[13,10],[15,8]],
+        constellation:[[7,8],[10,10],[13,8],[16,10]], flame:[[7,8],[9,9],[11,8],[13,9],[15,8]],
+        galaxy:[[7,8],[10,10],[13,8],[16,10]], filigree:[[7,8],[10,9],[13,8],[16,9]],
+        moon:[[8,8],[12,9],[16,8]], petals:[[7,8],[10,9],[13,8],[16,9]],
+        coins:[[7,8],[10,9],[13,8],[16,9]], rainbow:[[7,8],[9,9],[11,8],[13,9],[15,8]],
+    }[s.pattern] ?? [];
+    markings.forEach(([x,y],i) => pixel(x,y,i%2 ? s.detail : s.shade));
+    if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern))
+        furTuft([[8,7],[12,7],[16,7]],s.light);
+    if (s.pattern==='pumpkin') furTuft([[8,7],[9,7],[10,7],[11,7],[12,7]],s.light);
+    if (s.pattern==='holly') furTuft([[15,7],[16,7],[16,6]],s.accent);
+    if (s.pattern==='candy' || s.pattern==='icing') furTuft([[8,10],[9,10],[12,10],[13,10]],s.light);
+
+    // Neck and shoulder transition.
+    for (let x=16;x<=19;x++) for (let y=7;y<=12;y++) pixel(x,y,s.body);
+    furTuft([[17,6],[18,6],[19,7],[19,8]],s.light);
+
+    // Small feline head, visibly separate from the torso.
+    furTuft([[17,5],[18,4],[19,4],[20,4],[21,5],[22,6],[22,7],[22,8],[21,9],[20,10],[19,10],[18,9],[17,8]],s.body);
+    // Pointed ears, or special ear silhouettes for event/rare cats.
+    furTuft([[18,5],[18,4],[19,3],[20,4],[20,5],[21,5],[21,4],[22,3],[23,4],[23,5]],s.body);
+    furTuft([[19,4],[19,5],[22,4],[22,5]],s.accent);
+    if (s.ears==='tufted' || s.ears==='huge' || s.ears==='horns' || s.ears==='crown')
+        furTuft([[17,3],[18,2],[19,3],[22,3],[23,2]],s.light);
+    if (s.ears==='folded') furTuft([[18,4],[19,5],[21,4],[22,5]],s.shade);
+    if (s.ears==='horns') furTuft([[18,2],[19,1],[20,2],[22,2],[23,1]],s.accent);
+    if (s.ears==='crown') furTuft([[19,2],[20,1],[21,2],[22,1],[23,2]],s.light);
+    if (s.ears==='moon' || s.ears==='star') furTuft([[19,2],[22,2]],s.accent);
+
+    // Face, eye shine, nose, muzzle and three whiskers.
+    const blink = sleeping || (t%110>=106 && t%110<=108);
+    pixel(20,7,blink?s.detail:'#17151c'); pixel(21,7,s.light);
+    pixel(22,8,s.accent);
+    furTuft([[20,8],[21,9],[22,9]],s.light);
+    furTuft([[22,7],[23,6],[23,8],[22,10],[21,10]],s.light);
+    if (state==='curious' || state==='scratch') pixel(20,6,s.accent);
+    if (s.fur==='hairless') furTuft([[19,8],[20,9],[21,8]],s.shade);
+
+    // Headphones are drawn over the ears while an active music stream is detected.
+    if (musicPlaying) {
+        furTuft([[18,3],[19,2],[20,2],[21,2],[22,2],[23,3]],'#252532');
+        furTuft([[18,3],[18,4],[18,5],[23,3],[23,4],[23,5]],'#252532');
+        furTuft([[17,4],[17,5],[18,5],[22,5],[23,5],[23,4]],'#6ed6df');
+        pixel(18,4,'#b5f4f5'); pixel(23,4,'#b5f4f5');
     }
 
-    [[4,5],[5,5]].forEach(([x,y]) => px(cr,x,y,s.light));
-    [[3,8],[7,8]].forEach(([x,y]) => px(cr,x,y,s.shade));
+    // Small decorative traits for rare/event species.
+    if (s.rarity==='rare') {
+        furTuft([[12,6],[13,5],[14,6]],s.accent);
+        if (s.pattern.includes('dragon')) furTuft([[17,2],[18,1],[19,2],[21,2],[22,1],[23,2]],s.shade);
+    }
+    if (s.pattern==='stars' || s.pattern==='galaxy' || s.pattern==='constellation')
+        furTuft([[6,6],[11,6],[15,7]],s.light);
+    if (s.pattern==='rainbow') furTuft([[6,7],[9,7],[12,7],[15,7]],s.accent);
 
-    // Eye, muzzle, triangular nose and whiskers.
-    const blink = sleeping || (t % 96 >= 92 && t % 96 <= 94);
-    if (blink) {
-        [[4,6],[5,6]].forEach(([x,y]) => px(cr,x,y,s.detail));
-    } else {
-        px(cr,4,6,'#211923');
-        px(cr,5,6,s.light);
-    }
-    [[3,7],[4,7],[5,7]].forEach(([x,y]) => px(cr,x,y,s.light));
-    px(cr,2,7,s.accent);
-    // Muzzle freckles and cheek fluff.
-    [[2,6],[3,6],[6,7],[7,7]].forEach(([x,y]) => px(cr,x,y,s.light));
-    [[0,7],[1,8],[2,8],[3,8]].forEach(([x,y]) => px(cr,x,y,s.light));
-    // Three fine whiskers extend from the muzzle; mirror follows the facing.
-    [[0,6],[1,6],[0,9],[1,9],[2,10]].forEach(([x,y]) => px(cr,x,y,s.light));
-    if (s.fur === 'hairless' || s.fur === 'rex') {
-        [[1,5],[2,5],[7,5],[8,5]].forEach(([x,y]) => px(cr,x,y,s.shade));
-    }
-    if (state === 'curious' || state === 'scratch') {
-        px(cr,4,5,s.accent);
-        px(cr,5,5,s.accent);
-    }
-    if (state === 'chase') {
-        px(cr,4,6,s.light);
-        px(cr,5,6,s.light);
-    }
-
-    // Grooming paw reaches the cheek; climbing paws reach upward.
-    if (grooming && Math.floor(t / 7) % 2 === 0)
-        [[6,8],[7,7],[7,6]].forEach(([x,y]) => px(cr,x,y,s.light));
-    if (climbing) {
-        [[5,10],[6,9],[10,9],[11,10]].forEach(([x,y]) => px(cr,x,y,s.light));
-    }
-    if (state === 'drag') {
-        // Raised scruff and alert ears while being picked up.
-        [[3,5],[7,5],[4,4],[6,4]].forEach(([x,y]) => px(cr,x,y,s.accent));
-        [[11,2],[12,1],[13,2],[12,3]].forEach(([x,y]) => px(cr,x,y,s.light));
-        px(cr,13,1,s.accent); // !!! marker
-    }
     if (sleeping) {
-        const z = Math.floor(t / 9) % 3;
-        // Closed eyes, relaxed ears and floating Z pixels.
-        [[4,6],[5,6]].forEach(([x,y]) => px(cr,x,y,s.detail));
-        px(cr,2,3,s.shade);
-        px(cr,7,3,s.shade);
-        px(cr,12,3 - z,s.light);
-        px(cr,13,2 - z,s.light);
-        px(cr,14,1 - z,s.light); // floating Zzz
+        furTuft([[20,7],[21,7]],s.detail);
+        pixel(22,3,s.light); pixel(23,2,s.light);
     }
-    if (state === 'scratch') {
-        const pawY = 7 + (Math.floor(t / 3) % 2);
-        [[6,pawY],[7,pawY - 1],[8,pawY - 2]].forEach(([x,y]) => px(cr,x,y,s.light));
-        if (t % 8 < 4) { px(cr,1,5,s.accent); px(cr,2,4,s.accent); }
+    if (state==='drag') {
+        furTuft([[19,3],[20,2],[21,3]],s.accent);
     }
-    if (state === 'chase' && t % 10 < 5) {
-        px(cr,13,4,s.accent);
-        px(cr,14,3,s.accent);
-    }
-    if (jumping) {
-        px(cr,1,11,s.light);
-        px(cr,2,12,s.light);
-    }
-    if (state === 'drag' && grabPoint) {
-        // A small local stretch at the grabbed patch makes the contact point
-        // appear to lift ahead of the rest of the cat while it is carried.
-        const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
-        const gy = Math.max(2, Math.min(GRID - 2, Math.round(grabPoint.y)));
-        px(cr, gx, gy - 1, s.light);
-        px(cr, gx, gy, s.accent);
-        px(cr, gx - 1, gy, s.body);
-        px(cr, gx + 1, gy, s.body);
-        if (t % 4 < 2) px(cr, gx, gy - 2, s.light);
+    if (grooming && t%12<7) furTuft([[19,9],[18,8],[17,7]],s.light);
+    if (climbing) furTuft([[16,11],[17,10],[18,9]],s.light);
+    if (jumping) furTuft([[7,15],[8,16],[17,15],[18,16]],s.light);
+    if (state==='scratch' && t%8<4) furTuft([[22,5],[23,4]],s.accent);
+
+    // Tiny floating accent near the tail makes its movement readable.
+    if (walk && gait%3===0) pixel(3,12,s.light);
+    if (state==='drag' && grabPoint) {
+        const gx=Math.max(1,Math.min(GRID-2,Math.round(grabPoint.x)));
+        const gy=Math.max(1,Math.min(GRID_HEIGHT-2,Math.round(grabPoint.y)));
+        pixel(gx,gy,s.accent); pixel(gx,gy-1,s.light);
     }
     cr.restore();
 }
@@ -305,44 +282,65 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
 const ThoughtBubble = GObject.registerClass(
 class ThoughtBubble extends St.DrawingArea {
     _init() {
-        super._init({ width: 54, height: 43, reactive: false });
+        super._init({ width: 62, height: 48, reactive: false });
+        this.kind = '';
         this.visible = false;
         this.connect('repaint', area => {
             const cr = area.get_context();
             const [w,h] = area.get_surface_size();
             cr.save();
-            cr.scale(w/54,h/43);
-            cr.setSourceRGBA(0.98,0.98,1,0.98);
-            cr.moveTo(15,5); cr.lineTo(39,5);
-            cr.arc(39,13,8,-Math.PI/2,0);
-            cr.lineTo(47,21); cr.arc(39,21,8,0,Math.PI/2);
-            cr.lineTo(15,29); cr.arc(15,21,8,Math.PI/2,Math.PI);
-            cr.lineTo(7,13); cr.arc(15,13,8,Math.PI,Math.PI*1.5);
+            cr.scale(w/62,h/48);
+            cr.setSourceRGBA(0.99,0.99,1,0.98);
+            cr.arc(31,18,15,Math.PI,Math.PI*2);
+            cr.arc(31,18,15,-Math.PI/2,Math.PI/2);
             cr.closePath(); cr.fill();
-            cr.arc(18,32,3,0,Math.PI*2); cr.arc(12,38,2,0,Math.PI*2); cr.fill();
-            // Compact six-loop OpenAI-inspired knot mark.
-            cr.setSourceRGBA(0.10,0.12,0.16,1);
-            cr.setLineWidth(1.65); cr.setLineCap(1); cr.setLineJoin(1);
-            for (let i=0;i<6;i++) {
-                const a=i*Math.PI/3;
-                const x=27+Math.cos(a)*5.4, y=17+Math.sin(a)*5.4;
-                const b=a+Math.PI/3;
-                cr.moveTo(x,y);
-                cr.curveTo(27+Math.cos(a+0.42)*10,17+Math.sin(a+0.42)*10,
-                    27+Math.cos(b-0.42)*10,17+Math.sin(b-0.42)*10,
-                    27+Math.cos(b)*5.4,17+Math.sin(b)*5.4);
+            cr.arc(20,34,3,0,Math.PI*2); cr.arc(14,40,2,0,Math.PI*2); cr.fill();
+            if (this.kind==='sleep' || this.kind==='grab') {
+                cr.setSourceRGBA(0.20,0.22,0.30,1);
+                cr.selectFontFace('Sans',0,1);
+                cr.setFontSize(this.kind==='sleep'?15:18);
+                cr.moveTo(18,24); cr.showText(this.kind==='sleep'?'Zzz':'!!!');
+            } else if (this.kind==='music') {
+                cr.setSourceRGBA(0.18,0.23,0.32,1);
+                cr.setLineWidth(3.2); cr.setLineCap(1);
+                cr.moveTo(29,11); cr.lineTo(29,26); cr.lineTo(25,26);
+                cr.stroke();
+                cr.arc(23,27,4,0,Math.PI*2); cr.fill();
+                cr.moveTo(29,11); cr.lineTo(40,8); cr.lineTo(40,22);
+                cr.stroke();
+                cr.arc(35,23,4,0,Math.PI*2); cr.fill();
+            } else if (this.kind==='chatgpt') {
+                // Interlocking rounded loops forming the six-part ChatGPT blossom mark.
+                cr.setSourceRGBA(0.12,0.14,0.17,1);
+                cr.setLineWidth(2.25); cr.setLineCap(1); cr.setLineJoin(1);
+                const cx=31, cy=19, r=8.1;
+                for (let i=0;i<6;i++) {
+                    const a=i*Math.PI/3;
+                    const b=a+Math.PI/3;
+                    const p1x=cx+Math.cos(a)*r, p1y=cy+Math.sin(a)*r;
+                    const p2x=cx+Math.cos(b)*r, p2y=cy+Math.sin(b)*r;
+                    cr.moveTo(p1x,p1y);
+                    cr.curveTo(cx+Math.cos(a+0.28)*15,cy+Math.sin(a+0.28)*15,
+                        cx+Math.cos(b-0.28)*15,cy+Math.sin(b-0.28)*15,p2x,p2y);
+                }
+                cr.stroke();
             }
-            cr.stroke();
             cr.restore();
             area.release_context(cr);
         });
+    }
+    setKind(kind) {
+        if (this.kind===kind) return;
+        this.kind=kind;
+        this.visible=Boolean(kind);
+        if (this.visible) this.queue_repaint();
     }
 });
 
 const PixelCat = GObject.registerClass(
 class PixelCat extends St.DrawingArea {
     _init(extension) {
-        super._init({ width: SIZE, height: SIZE, reactive: true, can_focus: true, track_hover: true });
+        super._init({ width: SIZE, height: CAT_HEIGHT, reactive: true, can_focus: true, track_hover: true });
         this.extension = extension;
         this.state = 'idle';
         this.frame = 0;
@@ -356,7 +354,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint);
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying);
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -379,7 +377,7 @@ class PixelCat extends St.DrawingArea {
         const [px0, py0] = event.get_coords();
         const [ax, ay] = this.get_transformed_position();
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
-        this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / SIZE * GRID } : { x: GRID / 2, y: GRID / 2 };
+        this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
         this.dragging = true;
         this.dragTargetX = ax;
         this.dragTargetY = ay;
@@ -395,6 +393,8 @@ class PixelCat extends St.DrawingArea {
         if (this.dragging) {
             this.dragTargetX = px0 - this.dragOffsetX;
             this.dragTargetY = py0 - this.dragOffsetY;
+            this.set_position(this.dragTargetX, this.dragTargetY);
+            this.extension._positionThoughtBubble();
         } else {
             const [cx] = this.get_transformed_position();
             this.facing = px0 >= cx + SIZE / 2 ? 1 : -1;
@@ -419,12 +419,12 @@ export default class PixelPawsExtension extends Extension {
         this._actor = new PixelCat(this);
         this._thoughtBubble = new ThoughtBubble();
         Main.layoutManager.addChrome(this._thoughtBubble, { affectsStruts: false, trackFullscreen: false });
-        this._moodLabel = new St.Label({
-            text: '',
-            style: 'color: #24202c; background-color: rgba(255,255,255,0.96); border: 1px solid rgba(70,60,85,0.25); border-radius: 12px; padding: 2px 7px; font-size: 15px; font-weight: 900;'
-        });
-        Main.layoutManager.addChrome(this._moodLabel, { affectsStruts: false, trackFullscreen: false });
         this._thoughtUntil = 0;
+        this._thoughtKind = '';
+        this._musicPlaying = false;
+        this._audioCheckBusy = false;
+        this._lastMusicThought = 0;
+        this._musicPoll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, MUSIC_POLL_MS, () => { this._pollMusic(); return GLib.SOURCE_CONTINUE; });
         this._lastFocusWindow = null;
         this._lastFocusToken = '';
         const monitor = Main.layoutManager.primaryMonitor;
@@ -454,6 +454,7 @@ export default class PixelPawsExtension extends Extension {
 
     disable() {
         if (this._timer) GLib.source_remove(this._timer);
+        if (this._musicPoll) GLib.source_remove(this._musicPoll);
         if (this._skinChanged) this.settings.disconnect(this._skinChanged);
         if (this._animationChanged) this.settings.disconnect(this._animationChanged);
         if (this._windowSignal) global.display.disconnect(this._windowSignal);
@@ -463,11 +464,6 @@ export default class PixelPawsExtension extends Extension {
             this._thoughtBubble.destroy();
             this._thoughtBubble = null;
         }
-        if (this._moodLabel) {
-            Main.layoutManager.removeChrome(this._moodLabel);
-            this._moodLabel.destroy();
-            this._moodLabel = null;
-        }
         if (this._actor) {
             this.savePosition();
             Main.layoutManager.removeChrome(this._actor);
@@ -475,6 +471,7 @@ export default class PixelPawsExtension extends Extension {
         }
         this._actor = null;
         this.settings = null;
+        this._musicPoll = null;
         this._timer = null;
     }
 
@@ -482,7 +479,37 @@ export default class PixelPawsExtension extends Extension {
         if (!this._actor || !this._thoughtBubble) return;
         const [x,y] = this._actor.get_position();
         this._thoughtBubble.set_position(x + 30, y - 34);
-        if (this._moodLabel) this._moodLabel.set_position(x + 18, y - 28);
+
+    }
+
+    _pollMusic() {
+        if (this._audioCheckBusy) return;
+        this._audioCheckBusy = true;
+        try {
+            const proc = Gio.Subprocess.new(
+                ['pactl', 'list', 'sink-inputs'],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            proc.communicate_utf8_async(null, null, (p, result) => {
+                try {
+                    const [ok, output] = p.communicate_utf8_finish(result);
+                    const streams = (output ?? '').split(/Sink Input #/).slice(1);
+                    this._musicPlaying = streams.some(block => {
+                        const active = /Corked:\\s*no/i.test(block);
+                        const role = /media\\.role\\s*=\\s*["']music["']/i.test(block);
+                        const app = /application\\.name\\s*=\\s*["'][^"']*(spotify|rhythmbox|amberol|lollypop|elisa|music|tidal|deezer)[^"']*["']/i.test(block);
+                        return active && (role || app);
+                    });
+                    if (this._actor) this._actor.queue_repaint();
+                } catch (e) {
+                    this._musicPlaying = false;
+                } finally {
+                    this._audioCheckBusy = false;
+                }
+            });
+        } catch (e) {
+            this._musicPlaying = false;
+            this._audioCheckBusy = false;
+        }
     }
 
     _checkFocusedApp(now) {
@@ -495,6 +522,7 @@ export default class PixelPawsExtension extends Extension {
         this._lastFocusToken = token;
         if (title.includes('chatgpt') || wmClass.includes('chatgpt')) {
             this._thoughtUntil = now + 3000000;
+            this._thoughtKind = 'chatgpt';
         }
     }
 
@@ -626,28 +654,18 @@ export default class PixelPawsExtension extends Extension {
             const [dx, dy] = this._actor.get_position();
             const tx = this._actor.dragTargetX ?? dx;
             const ty = this._actor.dragTargetY ?? dy;
-            this._actor.set_position(dx + (tx - dx) * 0.42, dy + (ty - dy) * 0.42);
+            this._actor.set_position(tx, ty);
             this._actor.queue_repaint();
             this._positionThoughtBubble();
-            if (this._thoughtBubble) {
-                this._thoughtBubble.visible = now < this._thoughtUntil;
-                if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
-            }
-            if (this._moodLabel) {
-                this._moodLabel.text = '!!!';
-                this._moodLabel.visible = true;
-            }
+            if (this._thoughtBubble) this._thoughtBubble.setKind('grab');
             return GLib.SOURCE_CONTINUE;
         }
         this._checkFocusedApp(now);
         if (this._thoughtBubble) {
-            this._thoughtBubble.visible = now < this._thoughtUntil;
+            const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
+            const kind = special || (now < this._thoughtUntil ? this._thoughtKind : '');
+            this._thoughtBubble.setKind(kind);
             this._positionThoughtBubble();
-            if (this._thoughtBubble.visible) this._thoughtBubble.queue_repaint();
-        }
-        if (this._moodLabel) {
-            this._moodLabel.text = this._actor.state === 'sleep' ? 'Zzz' : '';
-            this._moodLabel.visible = this._actor.state === 'sleep';
         }
         if (!this.settings.get_boolean('animations-enabled')) {
             this._actor.queue_repaint();
@@ -655,6 +673,11 @@ export default class PixelPawsExtension extends Extension {
         }
 
         const idleFor = (now - this._lastAction) / 1000000;
+        if (this._musicPlaying && now - this._lastMusicThought > 60000000 && now - this._thoughtUntil > 0 && Math.random() < 0.002) {
+            this._thoughtKind = 'music';
+            this._thoughtUntil = now + 3000000;
+            this._lastMusicThought = now;
+        }
         let [x, y] = this._actor.get_position();
         const monitor = Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor;
         const platforms = this._platforms(monitor);
