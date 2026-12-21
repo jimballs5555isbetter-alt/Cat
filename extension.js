@@ -178,6 +178,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     const dragging = state === 'drag';
     const jumping = state === 'jump' || state === 'fall';
     const grooming = state === 'groom';
+    const stretching = state === 'stretch';
     const walking = state === 'walk' || state === 'chase' || state === 'feed-walk';
     const climbing = state === 'climb';
     const feeding = state === 'eat' || state === 'feed-walk';
@@ -191,7 +192,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
 
     // Keep the existing playful resistance animation: the whole cat twists,
     // while its tail and paws wriggle independently.
-    const bob = jumping ? -0.45 : walking ? [0,-0.12,-0.2,-0.12,0,0.08][t % 6] : climbing ? [0,-0.5,-1,-0.5][t % 4] : 0;
+    const bob = jumping ? -0.45 : walking ? [0,-0.12,-0.2,-0.12,0,0.08][t % 6] : climbing ? [0,-0.5,-1,-0.5][t % 4] : stretching ? [0,-0.25,-0.5,-0.25][t % 4] : Math.round(Math.sin(t * 0.16) * 0.18);
     cr.translate(12, bob);
     if (climbing) {
         cr.translate(12, 13);
@@ -306,10 +307,15 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         cr.translate(0, (1 - rise) * 7);
         cr.scale(1, 0.82 + 0.18 * rise);
     }
+    if (stretching) {
+        const phase = Math.min(1, t / 10);
+        cr.translate(0, Math.round(Math.sin(phase * Math.PI) * 1.2));
+        cr.scale(1.04, 0.96);
+    }
 
     // Tail is clearly separate from the haunches, with a cat-like upright curl.
     const tailSwing = dragging ? Math.round(Math.sin(t * 0.75) * 3) :
-        Math.round(Math.sin(t * 0.18) * 1);
+        Math.round(Math.sin(t * (stretching ? 0.48 : 0.24)) * (stretching ? 2 : 1));
     let tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,9+tailSwing]];
     if (s.tail === 'plume') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,8+tailSwing],[17,8+tailSwing]];
     if (s.tail === 'bob') tail = [[18,15],[19,14+tailSwing],[19,13+tailSwing]];
@@ -474,6 +480,13 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         pxAt(12,9,s.detail);
     }
     if (walking && t % 6 < 3) dots([[7,18],[8,18],[15,18],[16,18]],s.light);
+    if (stretching) {
+        const reach = t < 12 ? 0 : t < 24 ? 1 : 0;
+        dots([[5,16+reach],[6,17+reach],[7,18+reach],[8,18+reach],
+              [16,18+reach],[17,18+reach],[18,17+reach],[19,16+reach]],s.body);
+        dots([[5,17+reach],[6,18+reach],[7,19+reach],[18,18+reach],[19,17+reach]],s.light);
+        dots([[8,5],[9,5],[15,5],[16,5]],s.light);
+    }
     if (state === 'jump') {
         const tucked = jumpProgress < 0.62;
         const pawY = tucked ? 15 : 17;
@@ -1183,6 +1196,8 @@ export default class PixelPawsExtension extends Extension {
             if (this._actor.frame >= 18) this.beginIdle();
         } else if (this._actor.state === 'groom') {
             if (this._actor.frame >= 48) this.beginIdle();
+        } else if (this._actor.state === 'stretch') {
+            if (this._actor.frame >= 32) this.beginIdle();
         } else if (this._actor.state === 'special') {
             if (this._actor.frame >= 60) this.beginIdle();
         } else if (this._actor.state === 'eat') {
@@ -1268,6 +1283,11 @@ export default class PixelPawsExtension extends Extension {
                 // Climbing is a normal part of exploring, not an occasional event.
                 if (climb && Math.random() < (lateNight ? 0.38 : 0.62)) {
                     this._startClimb(climb, y);
+                    this._lastAction = now;
+                } else if (Math.random() < 0.12) {
+                    // A short, fully pixel-art stretch with alternating extended paws.
+                    this._actor.state = 'stretch';
+                    this._actor.frame = 0;
                     this._lastAction = now;
                 } else if (this._musicPlaying && Math.random() < 0.34) {
                     const target = this._chooseDestination(x, y, monitor, false);
