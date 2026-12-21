@@ -15,16 +15,17 @@ A small pixel-art cat GNOME Shell extension.
 ```bash
 git clone https://github.com/jimballs5555isbetter-alt/Cat.git
 cd Cat
-./install.sh
+bash install.sh
 ```
 Log out and back in, open **Extensions**, and enable **Pixel Paws**.
 
 ## Update
 From the cloned repository directory:
 ```bash
-./update.sh
+cd ~/Cat
+bash update.sh
 ```
-This pulls the latest GitHub version, copies the extension and compiles its schema. On Wayland, log out and back in to load changed extension code. GNOME Extensions does not automatically pull arbitrary GitHub commits; use this script for repository updates.
+This pulls the latest GitHub version, copies the extension and compiles its schema. On Wayland, log out and back in to load changed extension code. GNOME Extensions does not automatically pull arbitrary GitHub commits; use this update script for repository updates.
 
 ## Limitations
 This is an early project, not yet published or certified on extensions.gnome.org. Window frame rectangles are approximate rooftop locations, not a universal detector for every app's visible surface. Jumping is an animation between estimated perches, not collision-aware platform physics. Multi-monitor and workspace edge cases need real-device testing.
