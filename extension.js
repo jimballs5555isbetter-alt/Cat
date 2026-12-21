@@ -848,7 +848,13 @@ export default class PixelPawsExtension extends Extension {
     beginIdle() {
         this._lastAction = GLib.get_monotonic_time();
         if (this._actor) {
-            this._actor.state = 'idle';
+            // Resume an unfinished meal after the cat is released or lands.
+            if (this._bowl && this._feeding) {
+                this._feedTargetX = this._bowl.x - SIZE / 2;
+                this._actor.state = 'feed-walk';
+            } else {
+                this._actor.state = 'idle';
+            }
             this._actor.frame = 0;
             this._jump = null;
             this._climb = null;
@@ -1210,9 +1216,8 @@ export default class PixelPawsExtension extends Extension {
                 if (dx) this._actor.facing = Math.sign(dx);
             }
             if (!support) {
-                this._bowl = null;
-                if (this._bowlActor) { Main.layoutManager.removeChrome(this._bowlActor); this._bowlActor.destroy(); this._bowlActor = null; }
-                this._actor.state = 'idle'; this._actor.frame = 0;
+                // Preserve the unfinished meal while falling; beginIdle() resumes it on landing.
+                this._startFall();
             } else if (Math.abs(dx) <= 2) {
                 this._actor.state = 'eat'; this._actor.frame = 0; this._lastAction = now;
             }
