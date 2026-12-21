@@ -1,53 +1,41 @@
-# Pixel Paws 🐾
+# Pixel Paws
 
-A GNOME Shell extension prototype that adds a draggable pixel cat above desktop windows.
+A small pixel-art cat GNOME Shell extension.
 
-## Features
+## Included
 
-- 10 selectable colour skins in Extension Preferences.
-- Drag-and-drop positioning; the position is saved.
-- Cursor-aware facing and a curious hover state.
-- Idle, walking and sleeping states.
-- Random wandering between visible window-top positions and the bottom of the monitor.
-- Enable/disable using GNOME Extensions or Extension Manager.
-
-## Compatibility
-
-Targets GNOME Shell 45–50. This is an early prototype; compositor behaviour differs between GNOME releases and multi-monitor layouts.
+- Ten coordinated skins: Classic Ginger, Midnight, Snowball, Void, Mochi, Mint, Lavender, Cyber, Tuxedo and Golden.
+- Procedural pixel-art animation states: idle, blink, walk, jump, land, sleep, wake, curious and drag.
+- 30 FPS target animation tick (33 ms). Actual frame delivery depends on GNOME Shell load and display scheduling; this is not a hard real-time guarantee.
+- Approximate window-top perches, with a visible parabolic jump when the target is vertically displaced.
+- Drag to reposition; position is saved.
+- GNOME Extensions controls enable/disable and opens preferences.
+- Preferences include skin, animations and automatic wandering.
 
 ## Install on Bazzite / Fedora GNOME
 
-Open Ptyxis or another terminal and run:
+Run:
 
 ```bash
 git clone https://github.com/jimballs5555isbetter-alt/Cat.git
-mkdir -p ~/.local/share/gnome-shell/extensions/pixel-paws@jimballs5555isbetter-alt
-cp -r Cat/* ~/.local/share/gnome-shell/extensions/pixel-paws@jimballs5555isbetter-alt/
-glib-compile-schemas ~/.local/share/gnome-shell/extensions/pixel-paws@jimballs5555isbetter-alt/schemas
+cd Cat
+./install.sh
 ```
 
-Then log out and back in (Wayland does not support the old Alt+F2, `r` Shell restart). Open **Extensions**, enable **Pixel Paws**, and open its preferences to choose a skin.
+Then log out and back in to GNOME, open **Extensions**, and enable **Pixel Paws**. The GNOME Extensions app is the controller for enabling, disabling and opening settings.
 
-To update later, run:
+## Update
+
+From the cloned repository directory:
 
 ```bash
-cd ~/Cat
-git pull
-cp -r ./* ~/.local/share/gnome-shell/extensions/pixel-paws@jimballs5555isbetter-alt/
-glib-compile-schemas ~/.local/share/gnome-shell/extensions/pixel-paws@jimballs5555isbetter-alt/schemas
+./update.sh
 ```
 
-## Notes / current limitations
+The script pulls the latest GitHub version, copies the extension files and compiles the settings schema. On Wayland, log out and back in to load changed extension code. The Extensions app does not automatically pull arbitrary GitHub commits; use this update script when you want the latest repository version.
 
-- GNOME Shell extensions cannot reliably detect every application's visual surface or animate across every window transition. The current movement logic uses Meta window frame rectangles as approximate rooftop positions.
-- The cat is a programmatically drawn pixel sprite, not the commercial sprite sheet linked as inspiration.
-- This version does not yet implement collision-aware jumping, pathfinding, multiple cats, or a full sprite-sheet animation system.
-- If the cat becomes stuck after a display/workspace change, disable and re-enable the extension.
+## Notes
 
-## Development
+This is an early community project, not yet published or certified on extensions.gnome.org. Window frame rectangles are only approximate rooftop locations: GNOME Shell does not expose a universal API for detecting every application's visible top surface. Jumping is an animation between those estimated perches, not collision-aware platform physics. Multi-monitor and workspace edge cases still need real-device testing.
 
-```bash
-journalctl --user -f -o cat
-```
-
-Look for GNOME Shell extension errors after enabling.
+The 30 FPS value is a target update cadence, not a promise that every frame will be rendered on time.
