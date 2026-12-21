@@ -495,8 +495,8 @@ export default class PixelPawsExtension extends Extension {
                     const streams = (output ?? '').split(/Sink Input #/).slice(1);
                     this._musicPlaying = streams.some(block => {
                         const active = /Corked:\s*no/i.test(block);
-                        const role = /media\\.role\s*=\s*["']music["']/i.test(block);
-                        const app = /application\\.name\s*=\s*["'][^"']*(spotify|rhythmbox|amberol|lollypop|elisa|music|tidal|deezer)[^"']*["']/i.test(block);
+                        const role = /media\.role\s*=\s*["']music["']/i.test(block);
+                        const app = /application\.name\s*=\s*["'][^"']*(spotify|rhythmbox|amberol|lollypop|elisa|music|tidal|deezer)[^"']*["']/i.test(block);
                         return active && (role || app);
                     });
                     if (this._actor) this._actor.queue_repaint();
