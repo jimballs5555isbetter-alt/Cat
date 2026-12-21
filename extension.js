@@ -179,6 +179,11 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     cr.scale(width / 120, height / 96);
 
     const color = hex => {
+        if (hex.startsWith('rgba(')) {
+            const values = hex.slice(5, -1).split(',').map(v => Number(v.trim()));
+            cr.setSourceRGBA(values[0] / 255, values[1] / 255, values[2] / 255, values[3]);
+            return;
+        }
         const n = parseInt(hex.slice(1), 16);
         cr.setSourceRGBA(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1);
     };
@@ -201,7 +206,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         color(stroke);
         cr.setLineWidth(lineWidth);
         cr.setLineCap(cap);
-        cr.setLineJoin('round');
+        cr.setLineJoin(1);
         cr.stroke();
         cr.restore();
     };
@@ -212,14 +217,14 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         cr.lineTo(bx, by);
         color(shade);
         cr.setLineWidth(widthPx + 2);
-        cr.setLineCap('round');
+        cr.setLineCap(1);
         cr.stroke();
         cr.newPath();
         cr.moveTo(ax, ay);
         cr.lineTo(bx, by);
         color(coat);
         cr.setLineWidth(widthPx);
-        cr.setLineCap('round');
+        cr.setLineCap(1);
         cr.stroke();
         ellipse(pawX, pawY, widthPx * 0.72, widthPx * 0.48, coat);
         ellipse(pawX, pawY + 1, widthPx * 0.42, 1.2, s.light);
@@ -369,12 +374,12 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     cr.curveTo(17, -2 + tailWag * 4, 21, -18 + tailLift, 13, -28 + tailLift);
     cr.curveTo(7, -36 + tailLift, -1, -29 + tailLift, 4, -23 + tailLift);
     color(s.shade); cr.setLineWidth(s.tail === 'plume' || s.tail === 'thick' ? 12 : 7);
-    cr.setLineCap('round'); cr.setLineJoin('round'); cr.stroke();
+    cr.setLineCap(1); cr.setLineJoin(1); cr.stroke();
     cr.newPath(); cr.moveTo(1, -2);
     cr.curveTo(16, -5 + tailWag * 4, 17, -19 + tailLift, 11, -27 + tailLift);
     cr.curveTo(7, -31 + tailLift, 2, -27 + tailLift, 5, -23 + tailLift);
     color(s.body); cr.setLineWidth(s.tail === 'plume' || s.tail === 'thick' ? 7 : 4);
-    cr.setLineCap('round'); cr.stroke();
+    cr.setLineCap(1); cr.stroke();
     if (s.tail === 'spade') ellipse(10,-28+tailLift,6,4,s.accent,-0.5);
     if (s.tail === 'flame') { ellipse(11,-30+tailLift,4,5,s.light); ellipse(15,-34+tailLift,2,3,s.accent); }
     cr.restore();
