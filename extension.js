@@ -508,14 +508,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[18,12-Math.round(bob*2)],[20,14-Math.round(bob*2)]],s.light);
         if(t%18<9)dots([[7,8],[8,7],[9,8]],s.accent);
     }
-    if (bowl) {
-        const bx = Math.max(1, Math.min(GRID - 11, bowl.x - 5));
-        const by = 16;
-        shape(['...####...','..######..','.########.','##########'],bx,by,ink);
-        shape(['...####...','..######..','.########.','##########'],bx+1,by+1,'#b8c6d8');
-        dots([[bx+3,by+1],[bx+5,by+1],[bx+7,by+1]],'#e7b56e');
-        dots([[bx+2,by+2],[bx+4,by+2],[bx+6,by+2],[bx+8,by+2]],'#f6d28b');
-    }
+
     if (loveHearts > 0) {
         for (let h=0; h<Math.min(5,loveHearts); h++) {
             const hx = 4 + ((h*4 + Math.floor(t/5)) % 16);
@@ -626,7 +619,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', this.extension._bowl ? { x: (this.extension._bowl.x - this.get_position()[0]) / SIZE * GRID } : null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -634,7 +627,7 @@ class PixelCat extends St.DrawingArea {
         this.connect('motion-event', (_a, event) => this._motion(event));
         this.connect('enter-event', () => {
             this.hovered = true;
-            if (!this.dragging && !['sleep', 'wake'].includes(this.state)) this.state = 'curious';
+            if (!this.dragging && this.state === 'idle') this.state = 'curious';
             return Clutter.EVENT_PROPAGATE;
         });
         this.connect('leave-event', () => {
@@ -755,6 +748,7 @@ export default class PixelPawsExtension extends Extension {
         if (this._workspaceSignal) global.workspace_manager.disconnect(this._workspaceSignal);
         if (this._overviewSignal) Main.overview.disconnect(this._overviewSignal);
         if (this._overviewCheck) GLib.source_remove(this._overviewCheck);
+        if (this._bowlActor) { Main.layoutManager.removeChrome(this._bowlActor); this._bowlActor.destroy(); this._bowlActor = null; }
         if (this._thoughtBubble) {
             Main.layoutManager.removeChrome(this._thoughtBubble);
             this._thoughtBubble.destroy();
@@ -815,6 +809,20 @@ export default class PixelPawsExtension extends Extension {
         const [x,y] = this._actor.get_position();
         const direction = this._actor.facing || 1;
         this._bowl = { x: x + (direction > 0 ? SIZE - 10 : -8), y: y + FOOT_OFFSET - 12 };
+        this._bowlActor = new St.DrawingArea();
+        this._bowlActor.set_size(40, 22);
+        this._bowlActor.connect('repaint', area => {
+            const cr = area.get_context();
+            cr.setSourceRGBA(0.12, 0.14, 0.19, 1);
+            cr.moveTo(2, 5); cr.lineTo(38, 5); cr.lineTo(32, 20); cr.lineTo(8, 20); cr.closePath(); cr.fill();
+            cr.setSourceRGBA(0.68, 0.76, 0.86, 1);
+            cr.moveTo(5, 7); cr.lineTo(35, 7); cr.lineTo(30, 17); cr.lineTo(10, 17); cr.closePath(); cr.fill();
+            cr.setSourceRGBA(0.91, 0.69, 0.35, 1);
+            cr.arc(13, 9, 2.2, 0, Math.PI * 2); cr.arc(20, 10, 2.2, 0, Math.PI * 2); cr.arc(27, 9, 2.2, 0, Math.PI * 2); cr.fill();
+            area.release_context(cr);
+        });
+        Main.layoutManager.addChrome(this._bowlActor, { affectsStruts: false, trackFullscreen: false });
+        this._bowlActor.set_position(this._bowl.x - 20, this._bowl.y - 5);
         this._feeding = true;
         this._feedTargetX = this._bowl.x - SIZE/2;
         this._actor.state = 'feed-walk';
@@ -904,7 +912,7 @@ export default class PixelPawsExtension extends Extension {
         const feet = y + FOOT_OFFSET;
         let best = null;
         for (const p of this._platforms(monitor)) {
-            if (!p.window || feet <= p.top + 8 || y >= p.bottom - 8)
+            if (!p.window || feet <= p.top + 8)
                 continue;
             const leftX = p.x - SIZE + 8;
             const rightX = p.right - 8;
@@ -1146,6 +1154,7 @@ export default class PixelPawsExtension extends Extension {
         } else if (this._actor.state === 'eat') {
             if (this._actor.frame >= 110) {
                 this._bowl = null;
+                if (this._bowlActor) { Main.layoutManager.removeChrome(this._bowlActor); this._bowlActor.destroy(); this._bowlActor = null; }
                 this._feeding = false;
                 this._loveHearts = Math.min(5, (this._loveHearts ?? 0) + 1);
                 this._lastAffection = now;
@@ -1175,10 +1184,12 @@ export default class PixelPawsExtension extends Extension {
                 this._actor.set_position(nextX, support.top - FOOT_OFFSET);
                 if (dx) this._actor.facing = Math.sign(dx);
             }
-            if (Math.abs(dx) <= 2 || !support) {
-                this._actor.state = 'eat';
-                this._actor.frame = 0;
-                this._lastAction = now;
+            if (!support) {
+                this._bowl = null;
+                if (this._bowlActor) { Main.layoutManager.removeChrome(this._bowlActor); this._bowlActor.destroy(); this._bowlActor = null; }
+                this._actor.state = 'idle'; this._actor.frame = 0;
+            } else if (Math.abs(dx) <= 2) {
+                this._actor.state = 'eat'; this._actor.frame = 0; this._lastAction = now;
             }
         } else if (this._actor.state === 'walk' && this._target) {
             const dx = this._target.x - x;
