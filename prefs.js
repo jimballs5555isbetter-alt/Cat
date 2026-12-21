@@ -2,7 +2,7 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","[EVENT] Winter Frost","[EVENT] Christmas Elf","[EVENT] Candy Cane","[EVENT] Snowflake","[EVENT] Gingerbread","[EVENT] Reindeer","[EVENT] Pumpkin Jack","[EVENT] Midnight Witch","[EVENT] Ghost Kitty","[EVENT] Vampire Velvet","[RARE] Ember Dragon","[RARE] Frost Dragon","[RARE] Celestial Dragon","[RARE] Phoenix","[RARE] Galaxy Nebula","[RARE] Royal Gold","[RARE] Lunar Spirit","[EVENT] Sakura Blossom","[RARE] Treasure Hoard","[EVENT] Rainbow Prism"];
+const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","[EVENT] Winter Frost","[EVENT] Christmas Elf","[EVENT] Candy Cane","[EVENT] Snowflake","[EVENT] Gingerbread","[EVENT] Reindeer","[EVENT] Pumpkin Jack","[EVENT] Midnight Witch","[EVENT] Ghost Kitty","[EVENT] Vampire Velvet","[RARE] Ember Dragon","[RARE] Frost Dragon","[RARE] Celestial Dragon","[RARE] Phoenix","[RARE] Galaxy Nebula","[RARE] Royal Gold","[RARE] Lunar Spirit","[EVENT] Sakura Blossom","[RARE] Treasure Hoard","[EVENT] Rainbow Prism","Cream Tabby","Blue Point","Silver Cloud","Calico Queen","Forest Sprite","Bubblegum","Void Kitty","Strawberry Cream"];
 
 export default class PixelPawsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -10,11 +10,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: '55 designs: 35 breed-inspired cats plus 20 seasonal and rare event cats. Choose a body shape below.',
+            description: '63 designs: 43 breed-inspired cats plus 20 seasonal and rare event cats. Choose a body shape below.',
         });
         const model = Gtk.StringList.new(SKINS);
         const skin = new Adw.ComboRow({
-            title: 'Cat skin', subtitle: '55 cats: breed, seasonal event and rare designs', model,
+            title: 'Cat skin', subtitle: '63 cats: breed, seasonal event and rare designs', model,
             selected: settings.get_int('skin'),
         });
         skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
@@ -38,7 +38,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         animations.connect('notify::active', () => settings.set_boolean('animations-enabled', animations.active));
         behaviour.add(animations);
         const wander = new Adw.SwitchRow({
-            title: 'Automatic wandering', subtitle: 'Find nearby window roofs and move between supported surfaces.',
+            title: 'Automatic wandering', subtitle: 'Detect exposed window edges, climb and jump between supported surfaces.',
             active: settings.get_boolean('wander-enabled'),
         });
         wander.connect('notify::active', () => settings.set_boolean('wander-enabled', wander.active));
