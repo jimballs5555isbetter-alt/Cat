@@ -848,13 +848,7 @@ export default class PixelPawsExtension extends Extension {
     beginIdle() {
         this._lastAction = GLib.get_monotonic_time();
         if (this._actor) {
-            // Resume an unfinished meal after the cat is released or lands.
-            if (this._bowl && this._feeding) {
-                this._feedTargetX = this._bowl.x - SIZE / 2;
-                this._actor.state = 'feed-walk';
-            } else {
-                this._actor.state = 'idle';
-            }
+            this._actor.state = 'idle';
             this._actor.frame = 0;
             this._jump = null;
             this._climb = null;
@@ -1209,29 +1203,18 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'feed-walk' && this._bowl) {
             const dx = this._feedTargetX - x;
-            const currentSupport = this._findSupport(x, y, monitor);
-            const targetSupport = this._findSupport(this._feedTargetX, y, monitor);
-            if (!currentSupport) {
-                // Keep the meal, fall safely, then resume feeding after landing.
-                this._startFall();
-            } else if (!targetSupport) {
-                // The bowl's position is no longer reachable on this platform.
-                this._startFall();
-            } else if (Math.abs(dx) <= 1.5) {
-                // Snap to the bowl and enter the finite eating animation.
-                this._actor.set_position(this._feedTargetX, targetSupport.top - FOOT_OFFSET);
-                this._actor.state = 'eat';
-                this._actor.frame = 0;
-                this._lastAction = now;
-            } else {
-                const nextX = x + Math.sign(dx) * Math.min(1.35, Math.abs(dx));
-                const nextSupport = this._findSupport(nextX, y, monitor);
-                if (nextSupport) {
-                    this._actor.set_position(nextX, nextSupport.top - FOOT_OFFSET);
-                    this._actor.facing = Math.sign(dx);
-                } else {
-                    this._startFall();
-                }
+            const nextX = x + Math.sign(dx) * Math.min(1.35, Math.abs(dx));
+            const support = this._findSupport(nextX, y, monitor);
+            if (support) {
+                this._actor.set_position(nextX, support.top - FOOT_OFFSET);
+                if (dx) this._actor.facing = Math.sign(dx);
+            }
+            if (!support) {
+                this._bowl = null;
+                if (this._bowlActor) { Main.layoutManager.removeChrome(this._bowlActor); this._bowlActor.destroy(); this._bowlActor = null; }
+                this._actor.state = 'idle'; this._actor.frame = 0;
+            } else if (Math.abs(dx) <= 2) {
+                this._actor.state = 'eat'; this._actor.frame = 0; this._lastAction = now;
             }
         } else if (this._actor.state === 'walk' && this._target) {
             const dx = this._target.x - x;
