@@ -165,399 +165,370 @@ function px(cr, x, y, color) {
 }
 
 function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false, fatness = 'average', snowStage = '', bowl = null, loveHearts = 0) {
+    const s = SKINS[skinIndex] ?? SKINS[0];
+    const time = frame / 30;
+    const TAU = Math.PI * 2;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+    const mix = (a, b, p) => a + (b - a) * p;
+
     cr.save();
     cr.setOperator(0);
     cr.paint();
     cr.setOperator(2);
-    cr.scale(width / GRID, height / GRID_HEIGHT);
+    cr.scale(width / 120, height / 96);
 
-    const s = SKINS[skinIndex] ?? SKINS[0];
-    const t = frame;
-    const sleeping = state === 'sleep' || state === 'sleep-start';
-    const dragging = state === 'drag';
-    const jumping = state === 'jump' || state === 'fall';
-    const grooming = state === 'groom';
-    const walking = state === 'walk' || state === 'chase' || state === 'feed-walk';
-    const climbing = state === 'climb';
-    const feeding = state === 'eat' || state === 'feed-walk';
-    const ink = '#211d25';
-    const pxAt = (x, y, color) => px(cr, x, y, color);
-    const dots = (coords, color) => coords.forEach(([x,y]) => pxAt(x,y,color));
-    const shape = (rows, x, y, color) => rows.forEach((row, ry) => {
-        for (let rx = 0; rx < row.length; rx++)
-            if (row[rx] === '#') pxAt(x + rx, y + ry, color);
-    });
-
-    // Keep the existing playful resistance animation: the whole cat twists,
-    // while its tail and paws wriggle independently.
-    const bob = jumping ? -0.45 : walking ? [0,-0.12,-0.2,-0.12,0,0.08][t % 6] : climbing ? [0,-0.5,-1,-0.5][t % 4] : 0;
-    cr.translate(12, bob);
-    if (climbing) {
-        cr.translate(12, 13);
-        cr.rotate(Math.sin(t * 0.42) * 0.055);
-        cr.translate(-12, -13);
-    }
-    cr.scale(facing < 0 ? -1 : 1, 1);
-    cr.translate(-12, 0);
-    if (climbing) {
-        // Alternating forepaws reach upward while the hind paws push against the wall.
-        const phase = t % 8;
-        dots([[7,12],[8,13],[16,12],[17,13]], ink);
-        dots(phase < 4 ? [[8,9],[9,8],[15,12],[16,13]] : [[8,12],[9,13],[15,8],[16,9]], s.light);
-        dots(phase < 4 ? [[6,16],[17,15]] : [[6,15],[17,16]], s.shade);
-    }
-    if (dragging) {
-        const twist = Math.sin(t * 0.72) * 0.20 + Math.sin(t * 1.31) * 0.07;
-        cr.translate(12, 10);
-        cr.rotate(twist);
-        cr.translate(-12, -10);
-    }
-
-    if (feeding) {
-        cr.translate(0, 3);
-        cr.scale(1.04, 0.82);
-    }
-
-    if (sleeping) {
-        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
-        cr.translate(0, (1 - settle) * -5);
-        cr.scale(1, 0.82 + 0.18 * settle);
-        // A proper low, curled sleeping cat: tucked head, rounded back,
-        // closed eyes and a tail wrapped around the paws.
-        const breath = Math.round(Math.sin(t * 0.12) * 0.35);
-        const twitch = (t % 180 >= 174 && t % 180 <= 178) ? 1 : 0;
-        const tail = [[17,15],[19,15],[20,14],[21,13],[21,11-twitch],[20,10-twitch],[19,10],[18,11],[18,12]];
-        tail.forEach(([x,y],i) => {
-            pxAt(x,y,ink);
-            pxAt(x,y-1,i%3===0?s.shade:s.body);
-        });
-        if (s.tail === 'plume' || s.tail === 'thick')
-            dots([[19,9],[20,9],[21,10]],s.light);
-        const bodyWidth = fatness === 'skinny' ? 0.84 : fatness === 'fat' ? 1.18 : 1;
-        cr.save(); cr.translate(12, 0); cr.scale(bodyWidth, 1); cr.translate(-12, 0);
-
-        shape([
-            '.....############...',
-            '..#################.',
-            '.###################',
-            '####################',
-            '####################',
-            '.##################.',
-            '..################..'
-        ],2,10+breath,ink);
-        shape([
-            '.....############...',
-            '..#################.',
-            '.###################',
-            '.###################',
-            '..################..'
-        ],3,11+breath,s.body);
-        dots([[8,14+breath],[9,14+breath],[10,14+breath],
-              [13,14+breath],[14,14+breath],[15,14+breath]],s.light);
+    const color = hex => {
+        const n = parseInt(hex.slice(1), 16);
+        cr.setSourceRGBA(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1);
+    };
+    const ellipse = (x, y, rx, ry, fill, rotation = 0) => {
+        cr.save();
+        cr.translate(x, y);
+        cr.rotate(rotation);
+        cr.scale(rx, ry);
+        cr.arc(0, 0, 1, 0, TAU);
+        color(fill);
+        cr.fill();
         cr.restore();
+    };
+    const path = (points, stroke, lineWidth = 4, cap = 'round') => {
+        cr.save();
+        cr.newPath();
+        cr.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++)
+            cr.curveTo(points[i][0], points[i][1], points[i][0], points[i][1], points[i][0], points[i][1]);
+        color(stroke);
+        cr.setLineWidth(lineWidth);
+        cr.setLineCap(cap);
+        cr.setLineJoin('round');
+        cr.stroke();
+        cr.restore();
+    };
+    const limb = (ax, ay, bx, by, pawX, pawY, coat, shade, widthPx = 7) => {
+        cr.save();
+        cr.newPath();
+        cr.moveTo(ax, ay);
+        cr.lineTo(bx, by);
+        color(shade);
+        cr.setLineWidth(widthPx + 2);
+        cr.setLineCap('round');
+        cr.stroke();
+        cr.newPath();
+        cr.moveTo(ax, ay);
+        cr.lineTo(bx, by);
+        color(coat);
+        cr.setLineWidth(widthPx);
+        cr.setLineCap('round');
+        cr.stroke();
+        ellipse(pawX, pawY, widthPx * 0.72, widthPx * 0.48, coat);
+        ellipse(pawX, pawY + 1, widthPx * 0.42, 1.2, s.light);
+        cr.restore();
+    };
+    const triangle = (a, b, c, fill) => {
+        cr.newPath();
+        cr.moveTo(a[0], a[1]); cr.lineTo(b[0], b[1]); cr.lineTo(c[0], c[1]); cr.closePath();
+        color(fill); cr.fill();
+    };
 
-        // Head rests sideways against the front paws, with two small ears.
-        shape([
-            '..##......##..',
-            '.####....####.',
-            '##############',
-            '##############',
-            '##############',
-            '.############.',
-            '..##########..'
-        ],2,5,ink);
-        shape([
-            '..##......##..',
-            '.####....####.',
-            '.############.',
-            '.############.',
-            '..##########..'
-        ],3,6,s.body);
-        dots([[5,6],[6,6],[13,6],[14,6]],s.accent);
-        // Relaxed closed eyes, tiny nose and short muzzle.
-        dots([[6,10],[7,10],[12,10],[13,10]],ink);
-        if (t % 240 >= 232 && t % 240 <= 236) dots([[5,5],[14,5]],s.light);
-        pxAt(10,11,s.accent);
-        dots([[9,12],[10,12],[11,12]],s.light);
+    const isSleep = state === 'sleep' || state === 'sleep-start';
+    const isWalk = ['walk', 'chase', 'feed-walk'].includes(state);
+    const isJump = state === 'jump';
+    const isFall = state === 'fall';
+    const isClimb = state === 'climb';
+    const isGroom = state === 'groom';
+    const isDrag = state === 'drag';
+    const isEat = state === 'eat' || state === 'feed-walk';
+    const bodyScale = fatness === 'skinny' ? 0.91 : fatness === 'fat' ? 1.10 : 1;
+    const dir = facing < 0 ? -1 : 1;
 
-        // Preserve each coat's visual identity without cluttering the pose.
-        const sleepMarks = {
-            mackerel:[[7,13],[10,14],[15,13]], classic:[[7,13],[12,14],[16,13]],
-            tabby:[[7,13],[11,14],[15,13]], rosettes:[[7,13],[12,14],[16,13]],
-            spots:[[7,13],[12,14],[16,13]], galaxy:[[7,13],[12,14],[16,13]],
-            stars:[[7,13],[12,14],[16,13]], rainbow:[[7,13],[10,13],[13,13],[16,13]],
-            tuxedo:[[10,14],[11,14]], calico:[[7,13],[8,14],[15,13]],
-            tortie:[[7,13],[11,14],[16,13]], frost:[[7,13],[12,14],[16,13]],
-            dragon:[[7,13],[11,14],[15,13]], 'ice-scales':[[7,13],[11,14],[15,13]]
-        }[s.pattern] ?? [];
-        sleepMarks.forEach(([x,y],i)=>pxAt(x,y,i%2?s.detail:s.shade));
-        if (musicPlaying) {
-            dots([[4,6],[4,5],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4]],'#252532');
-            dots([[4,6],[4,7],[14,6],[14,7]],'#6ed6df');
-        }
-        if (s.rarity === 'rare') dots([[9,8],[10,7],[11,8]],s.accent);
+    let bob = 0, lean = 0, bodyTilt = 0, headTilt = 0, squash = 1, stretch = 1;
+    let cycle = time * TAU * 1.45;
+    let frontL = 0, frontR = 0, rearL = 0, rearR = 0;
+    let tailWag = Math.sin(time * 2.1) * 0.20;
+    let headX = 0, headY = 0;
+
+    if (isWalk) {
+        frontL = Math.sin(cycle) * 0.78;
+        frontR = Math.sin(cycle + Math.PI) * 0.78;
+        rearL = Math.sin(cycle + Math.PI) * 0.68;
+        rearR = Math.sin(cycle) * 0.68;
+        bob = Math.abs(Math.sin(cycle)) * 2.1;
+        lean = 0.045;
+        tailWag = Math.sin(cycle * 0.5) * 0.26;
+    } else if (isJump) {
+        const p = clamp(jumpProgress, 0, 1);
+        const takeoff = 1 - smooth(p / 0.22);
+        const tuck = smooth((p - 0.08) / 0.20) * (1 - smooth((p - 0.64) / 0.30));
+        const reach = smooth((p - 0.64) / 0.25);
+        squash = 1 - takeoff * 0.11 + reach * 0.06;
+        stretch = 1 + tuck * 0.12;
+        frontL = mix(0.12, -0.82, tuck) + reach * 0.45;
+        frontR = mix(0.12, -0.82, tuck) + reach * 0.45;
+        rearL = mix(-0.05, 0.72, tuck) - reach * 0.48;
+        rearR = mix(-0.05, 0.72, tuck) - reach * 0.48;
+        bodyTilt = -0.10 + p * 0.16;
+        headY = -2 * tuck;
+        tailWag = -0.42 + p * 0.7;
+    } else if (isFall) {
+        frontL = -0.82; frontR = -0.82; rearL = 0.78; rearR = 0.78;
+        bodyTilt = 0.13;
+        tailWag = Math.sin(time * 8) * 0.48;
+        headTilt = -0.08;
+    } else if (isClimb) {
+        const climbPhase = time * TAU * 1.7;
+        frontL = Math.sin(climbPhase) * 0.9 - 0.5;
+        frontR = Math.sin(climbPhase + Math.PI) * 0.9 - 0.5;
+        rearL = Math.sin(climbPhase + Math.PI) * 0.52;
+        rearR = Math.sin(climbPhase) * 0.52;
+        lean = -0.12;
+        bob = Math.sin(climbPhase * 2) * 1.1;
+        tailWag = Math.sin(climbPhase) * 0.32;
+    } else if (isGroom) {
+        headTilt = 0.17 + Math.sin(time * 7) * 0.035;
+        frontR = -1.15 + Math.sin(time * 8) * 0.10;
+        bob = Math.sin(time * 5) * 0.7;
+        tailWag = Math.sin(time * 3) * 0.24;
+    } else if (state === 'scratch') {
+        rearR = Math.sin(time * 13) * 0.8 - 0.2;
+        bob = Math.abs(Math.sin(time * 13)) * 1.0;
+        headTilt = 0.04;
+    } else if (isEat) {
+        headTilt = 0.18 + Math.abs(Math.sin(time * 5)) * 0.10;
+        headY = 3 + Math.abs(Math.sin(time * 5)) * 1.8;
+        frontL = 0.12; frontR = 0.12;
+        tailWag = Math.sin(time * 2.4) * 0.16;
+    } else if (isSleep) {
+        const settle = state === 'sleep-start' ? smooth(frame / 24) : 1;
+        squash = mix(1, 0.90, settle);
+        stretch = mix(1, 0.94, settle);
+        bob = Math.sin(time * 1.1) * 1.0;
+        bodyTilt = 0.05;
+        headTilt = 0.25;
+        tailWag = Math.sin(time * 0.75) * 0.13;
+    } else if (state === 'wake') {
+        const unfold = smooth(frame / 18);
+        squash = mix(0.90, 1, unfold);
+        stretch = mix(0.94, 1, unfold);
+        headY = mix(5, 0, unfold);
+        headTilt = mix(0.25, 0, unfold);
+        bob = -2 * (1 - unfold);
+    } else if (state === 'land') {
+        const impact = Math.exp(-frame / 5);
+        squash = 1 - impact * 0.13;
+        stretch = 1 + impact * 0.04;
+        bob = impact * 2;
+        frontL = frontR = -0.18 * impact;
+        rearL = rearR = 0.12 * impact;
+    } else if (state === 'special') {
+        bob = Math.sin(time * 8) * 1.6;
+        bodyTilt = Math.sin(time * 4) * 0.045;
+        tailWag = Math.sin(time * 5) * 0.38;
+    } else if (isDrag) {
+        bodyTilt = Math.sin(time * 5) * 0.035;
+        frontL = -0.45 + Math.sin(time * 8) * 0.20;
+        frontR = -0.45 - Math.sin(time * 8) * 0.20;
+        rearL = 0.55 + Math.sin(time * 7) * 0.18;
+        rearR = 0.55 - Math.sin(time * 7) * 0.18;
+        tailWag = Math.sin(time * 6) * 0.42;
+    } else {
+        bob = Math.sin(time * 2.2) * 0.75;
+        headY = Math.sin(time * 1.1) * 0.35;
+    }
+
+    if (isSleep) {
+        const settle = state === 'sleep-start' ? smooth(frame / 24) : 1;
+        // A compact, stable loaf with the tail curled around the paws.
+        ellipse(61, 85, 34, 4, 'rgba(0,0,0,0.16)');
+        ellipse(64, 66 + bob, 29 * bodyScale, 18 * squash, s.shade, 0.10);
+        ellipse(62, 63 + bob, 27 * bodyScale, 16 * squash, s.body, 0.10);
+        ellipse(51, 70 + bob, 13, 7, s.light);
+        cr.save(); cr.translate(42, 64 + bob); cr.rotate(0.4);
+        ellipse(0, 0, 14, 13, s.shade); ellipse(0, -1, 12, 11, s.body);
+        triangle([-10,-9],[-7,-21],[-1,-10],s.shade);
+        triangle([1,-10],[8,-21],[10,-7],s.shade);
+        ellipse(-4, 2, 2.5, 1.0, s.detail); ellipse(5, 2, 2.5, 1.0, s.detail);
+        ellipse(1, 5, 2, 1.5, s.accent);
+        cr.restore();
+        path([[77,72],[91,68],[99,58],[96,51],[88,52],[84,59]],s.shade,8);
+        path([[77,70],[90,66],[97,58],[94,53],[88,54]],s.body,5);
+        if (frame % 240 > 232) { ellipse(34,45,2,2,s.light); ellipse(51,43,2,2,s.light); }
         cr.restore();
         return;
     }
 
-    if (state === 'wake') {
-        const rise = Math.min(1, t / 18);
-        cr.translate(0, (1 - rise) * 7);
-        cr.scale(1, 0.82 + 0.18 * rise);
-    }
-
-    // Tail is clearly separate from the haunches, with a cat-like upright curl.
-    const tailSwing = dragging ? Math.round(Math.sin(t * 0.75) * 3) :
-        Math.round(Math.sin(t * 0.18) * 1);
-    let tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,9+tailSwing]];
-    if (s.tail === 'plume') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,8+tailSwing],[17,8+tailSwing]];
-    if (s.tail === 'bob') tail = [[18,15],[19,14+tailSwing],[19,13+tailSwing]];
-    if (s.tail === 'whip') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
-    if (s.tail === 'spade') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing],[22,10+tailSwing]];
-    if (s.tail === 'flame' || s.tail === 'wispy' || s.tail === 'nebula')
-        tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
-    tail.forEach(([x,y],i) => {
-        pxAt(x,y,ink);
-        pxAt(x,y-1,i%3===0?s.shade:s.body);
-    });
-    if (s.tail === 'spade') dots([[21,8+tailSwing],[22,9+tailSwing],[22,10+tailSwing]],s.accent);
-    if (s.tail === 'flame') dots([[20,8+tailSwing],[21,9+tailSwing]],s.light);
-    if (s.tail === 'plume') dots([[17,7+tailSwing],[18,7+tailSwing]],s.light);
-
-    // Main seated silhouette: distinct neck, chest, haunches and two front paws.
-    const bodyWidth = fatness === 'skinny' ? 0.84 : fatness === 'fat' ? 1.18 : 1;
-    cr.save(); cr.translate(12, 0); cr.scale(bodyWidth, 1); cr.translate(-12, 0);
-    shape([
-        '......########......',
-        '....############....',
-        '...##############...',
-        '..################..',
-        '.##################.',
-        '.##################.',
-        '..################..',
-        '...##############...',
-        '....############....'
-    ],2,9,ink);
-    shape([
-        '......########......',
-        '....############....',
-        '...##############...',
-        '..################..',
-        '..################..',
-        '...##############...',
-        '....############....'
-    ],3,10,s.body);
-    // Chest bib and belly shading.
-    dots([[9,11],[10,11],[11,11],[12,11],[13,11],[14,11],
-          [10,12],[11,12],[12,12],[13,12]],s.light);
-    if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
-        dots([[5,15],[6,16],[7,16],[16,16],[17,16],[18,15]],s.shade);
-    if (['long','shaggy','double','plush','woolly','soft','velvet','feathered'].includes(s.fur))
-        dots([[4,12],[5,11],[17,12],[18,13],[6,16],[17,16]],s.light);
-    if (['curly','rex','wavy','scales','cosmic'].includes(s.fur))
-        dots([[7,11],[16,11],[8,14],[15,14],[10,15],[14,15]],s.light);
-    if (s.fur === 'hairless') dots([[8,12],[9,13],[16,12],[15,13]],s.shade);
-
-    // Coat markings remain subtle and follow the rounded body.
-    const coatMarks = {
-        mackerel:[[7,11],[9,12],[15,11],[17,12]], classic:[[7,12],[12,11],[17,13]],
-        tabby:[[8,11],[12,13],[16,11]], 'bold-stripes':[[7,11],[8,11],[16,11],[17,11]],
-        rosettes:[[8,12],[12,14],[16,12]], spots:[[7,11],[12,13],[17,11]],
-        'large-spots':[[8,12],[13,11],[17,14]], ticked:[[7,11],[9,12],[15,12],[17,11]],
-        calico:[[7,11],[8,12],[16,11],[17,12]], tortie:[[7,12],[11,11],[16,13]],
-        tuxedo:[[11,15],[12,15],[13,15]], van:[[15,11],[16,11]],
-        points:[[7,12],[17,12]], mitted:[[7,12],[17,12]], smoke:[[8,12],[12,11],[16,12]],
-        tipped:[[7,11],[11,11],[15,11],[17,11]], frost:[[8,11],[12,13],[16,11]],
-        holly:[[7,11],[16,12],[17,11]], candy:[[8,11],[12,13],[16,11]],
-        snow:[[8,12],[12,11],[16,13]], icing:[[7,11],[9,11],[15,11],[17,11]],
-        antlers:[[8,12],[12,11],[16,12]], pumpkin:[[7,11],[11,13],[16,11]],
-        stars:[[7,11],[12,13],[17,11]], ghost:[[8,11],[16,12]], cape:[[7,11],[8,13],[9,14]],
-        dragon:[[7,11],[9,13],[13,11],[16,13]], 'ice-scales':[[7,11],[9,13],[13,11],[16,13]],
-        constellation:[[7,11],[11,13],[16,11]], flame:[[7,11],[9,12],[13,11],[16,12]],
-        galaxy:[[7,11],[11,13],[16,11]], filigree:[[7,11],[11,12],[16,11]],
-        moon:[[8,11],[12,13],[16,11]], petals:[[7,11],[11,13],[16,11]],
-        coins:[[8,11],[12,13],[16,11]], rainbow:[[7,11],[9,12],[12,11],[15,12],[17,11]]
-    }[s.pattern] ?? [];
-    coatMarks.forEach(([x,y],i)=>pxAt(x,y,i%2?s.detail:s.shade));
-    if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern))
-        dots([[9,10],[13,10],[17,12]],s.light);
-    if (s.pattern === 'holly') dots([[16,10],[17,10],[17,9]],s.accent);
-    if (s.pattern === 'pumpkin') dots([[10,10],[11,10],[12,10],[13,10]],s.light);
+    // Ground shadow and tail are drawn behind the body; tail curvature stays
+    // attached to the rump instead of stretching the whole sprite.
+    ellipse(60, 88, 27, 4, 'rgba(0,0,0,0.17)');
+    cr.save();
+    cr.translate(77, 67 + bob);
+    cr.scale(dir, 1);
+    const tailLift = tailWag * 13;
+    cr.newPath();
+    cr.moveTo(0, 0);
+    cr.curveTo(17, -2 + tailWag * 4, 21, -18 + tailLift, 13, -28 + tailLift);
+    cr.curveTo(7, -36 + tailLift, -1, -29 + tailLift, 4, -23 + tailLift);
+    color(s.shade); cr.setLineWidth(s.tail === 'plume' || s.tail === 'thick' ? 12 : 7);
+    cr.setLineCap('round'); cr.setLineJoin('round'); cr.stroke();
+    cr.newPath(); cr.moveTo(1, -2);
+    cr.curveTo(16, -5 + tailWag * 4, 17, -19 + tailLift, 11, -27 + tailLift);
+    cr.curveTo(7, -31 + tailLift, 2, -27 + tailLift, 5, -23 + tailLift);
+    color(s.body); cr.setLineWidth(s.tail === 'plume' || s.tail === 'thick' ? 7 : 4);
+    cr.setLineCap('round'); cr.stroke();
+    if (s.tail === 'spade') ellipse(10,-28+tailLift,6,4,s.accent,-0.5);
+    if (s.tail === 'flame') { ellipse(11,-30+tailLift,4,5,s.light); ellipse(15,-34+tailLift,2,3,s.accent); }
     cr.restore();
 
-    // Head is a compact cat head with tall ears and a softer cheek shape.
-    shape([
-        '....##......##....',
-        '...####....####...',
-        '..################..',
-        '.##################.',
-        '####################',
-        '####################',
-        '####################',
-        '.##################.',
-        '..################..',
-        '....############....'
-    ],2,0,ink);
-    shape([
-        '....##......##....',
-        '...####....####...',
-        '..##############..',
-        '.################.',
-        '.################.',
-        '.################.',
-        '..##############..',
-        '....############..'
-    ],3,1,s.body);
-    // Inner ears.
-    dots([[6,2],[7,2],[16,2],[17,2]],s.accent);
-    if (s.ears === 'folded') dots([[5,2],[6,3],[17,3],[18,2]],s.shade);
-    if (s.ears === 'tufted' || s.ears === 'huge')
-        dots([[4,1],[5,0],[18,0],[19,1]],s.light);
-    if (s.ears === 'horns')
-        dots([[5,1],[6,0],[7,1],[16,1],[17,0],[18,1]],s.accent);
-    if (s.ears === 'crown')
-        dots([[8,1],[9,0],[10,1],[14,1],[15,0],[16,1]],s.light);
+    cr.save();
+    cr.translate(60, 62 + bob);
+    cr.rotate(bodyTilt + lean);
+    cr.scale(bodyScale, squash * stretch);
+    // Hind legs are separate joints with small, readable paws.
+    limb(-13, 5, -17 + Math.sin(rearL) * 7, 22 + Math.cos(rearL) * 2, -17 + Math.sin(rearL) * 7, 23 + Math.cos(rearL) * 2, s.body, s.shade, 9);
+    limb(13, 5, 17 + Math.sin(rearR) * 7, 22 + Math.cos(rearR) * 2, 17 + Math.sin(rearR) * 7, 23 + Math.cos(rearR) * 2, s.body, s.shade, 9);
 
-    // Friendly, readable face: smaller round eyes, clear pupils, tiny nose,
-    // curved mouth and whiskers. Avoids the wide, fixed stare of the old sprite.
-    const blink = (t % 96 >= 92 && t % 96 <= 94);
-    if (blink) {
-        dots([[8,6],[9,6],[15,6],[16,6]],ink);
+    // Rounded torso with a restrained chest bib and coat markings.
+    ellipse(0, 0, 23, 25, s.shade);
+    ellipse(-1, -2, 21, 23, s.body);
+    ellipse(-3, 8, 10, 12, s.light, -0.15);
+    if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
+        ellipse(0, 5, 18, 14, s.body);
+    if (['long','shaggy','double','plush','woolly','soft','velvet','feathered'].includes(s.fur)) {
+        for (let i = 0; i < 5; i++) ellipse(-16 + i * 8, 13 + (i % 2) * 2, 3, 4, s.light);
+    }
+    const marks = {
+        mackerel:[[-12,-8],[-8,-1],[11,-8],[14,1]], classic:[[-12,-5],[0,-10],[13,4]],
+        tabby:[[-10,-9],[0,6],[11,-8]], 'bold-stripes':[[-13,-8],[-10,-8],[10,-8],[13,-8]],
+        rosettes:[[-11,-3],[0,8],[12,-3]], spots:[[-12,-8],[0,5],[13,-7]],
+        'large-spots':[[-10,-4],[5,-10],[13,5]], ticked:[[-12,-8],[-7,0],[8,0],[13,-8]],
+        calico:[[-12,-8],[-9,-2],[11,-8],[14,1]], tortie:[[-11,-4],[0,-10],[12,4]],
+        tuxedo:[[0,12],[4,12],[8,12]], van:[[10,-8],[14,-8]], points:[[-14,0],[14,0]],
+        mitted:[[-14,0],[14,0]], smoke:[[-10,-3],[0,-10],[12,-3]], frost:[[-10,-8],[0,5],[12,-8]],
+        holly:[[-12,-8],[12,-2],[14,-9]], candy:[[-10,-8],[0,5],[12,-8]],
+        snow:[[-10,-3],[0,-10],[12,4]], icing:[[-12,-8],[-7,-8],[8,-8],[13,-8]],
+        antlers:[[-10,-3],[0,-10],[12,-3]], pumpkin:[[-10,-8],[0,5],[10,-8]],
+        stars:[[-10,-8],[0,5],[13,-8]], ghost:[[-10,-8],[12,-3]], cape:[[-12,-8],[-9,0],[-6,8]],
+        dragon:[[-11,-8],[-8,5],[4,-9],[12,5]], 'ice-scales':[[-11,-8],[-8,5],[4,-9],[12,5]],
+        constellation:[[-10,-8],[0,5],[12,-8]], flame:[[-11,-8],[-8,0],[4,-9],[12,0]],
+        galaxy:[[-10,-8],[0,5],[12,-8]], filigree:[[-10,-8],[0,-2],[12,-8]],
+        moon:[[-10,-8],[0,5],[12,-8]], petals:[[-10,-8],[0,5],[12,-8]],
+        coins:[[-10,-8],[0,5],[12,-8]], rainbow:[[-12,-8],[-8,0],[0,-8],[8,0],[12,-8]]
+    }[s.pattern] ?? [];
+    for (const [mx,my] of marks) ellipse(mx,my,2.0,2.5,s.shade);
+    if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern)) {
+        ellipse(-7,-15,1.5,1.5,s.light); ellipse(5,-11,1.5,1.5,s.light); ellipse(13,1,1.5,1.5,s.light);
+    }
+    // Front legs are animated independently from the torso.
+    limb(-10, 3, -12 + Math.sin(frontL) * 9, 22 + Math.cos(frontL) * 3, -12 + Math.sin(frontL) * 9, 23 + Math.cos(frontL) * 3, s.body, s.shade, 8);
+    limb(10, 3, 12 + Math.sin(frontR) * 9, 22 + Math.cos(frontR) * 3, 12 + Math.sin(frontR) * 9, 23 + Math.cos(frontR) * 3, s.body, s.shade, 8);
+    cr.restore();
+
+    // Head pivot is independent: gait and jumps no longer squash the face.
+    cr.save();
+    cr.translate(58 + headX, 35 + bob * 0.45 + headY);
+    cr.rotate(headTilt + (isWalk ? Math.sin(cycle) * 0.025 : 0));
+    cr.scale(dir, 1);
+    ellipse(0, 0, 21, 20, s.shade);
+    ellipse(0, -1, 19, 18, s.body);
+    // Ear shapes with inner-ear color.
+    triangle([-16,-12],[-14,-29],[-3,-16],s.shade);
+    triangle([3,-16],[15,-30],[17,-10],s.shade);
+    triangle([-13,-15],[-13,-24],[-7,-16],s.accent);
+    triangle([7,-16],[14,-25],[14,-13],s.accent);
+    if (s.ears === 'tufted' || s.ears === 'huge') {
+        triangle([-16,-23],[-21,-31],[-11,-26],s.light);
+        triangle([12,-25],[21,-32],[17,-21],s.light);
+    }
+    if (s.ears === 'horns') {
+        triangle([-12,-20],[-11,-34],[-3,-19],s.accent);
+        triangle([5,-19],[13,-34],[14,-19],s.accent);
+    }
+    // Cheeks, muzzle and nose.
+    ellipse(-9, 7, 8, 6, s.light);
+    ellipse(9, 7, 8, 6, s.light);
+    ellipse(0, 10, 4, 2.8, s.accent);
+    path([[-1,12],[0,14],[3,14]],s.detail,1.5);
+    const blink = (frame % 150 >= 145 && frame % 150 <= 147) || (state === 'wake' && frame < 5);
+    if (isFall || isJump && jumpProgress > 0.35 && jumpProgress < 0.72) {
+        ellipse(-8, 1, 3.4, 4.2, s.light); ellipse(8, 1, 3.4, 4.2, s.light);
+        ellipse(-7, 2, 1.5, 2.4, s.detail); ellipse(9, 2, 1.5, 2.4, s.detail);
+    } else if (blink) {
+        path([[-12,3],[-8,4],[-5,3]],s.detail,1.8);
+        path([[5,3],[8,4],[12,3]],s.detail,1.8);
     } else {
-        dots([[8,5],[9,5],[15,5],[16,5]],s.light);
-        dots([[9,6],[16,6]],ink);
+        ellipse(-8, 2, 3.0, 3.8, s.light);
+        ellipse(8, 2, 3.0, 3.8, s.light);
+        ellipse(-7, 2.5, 1.35, 2.5, s.detail);
+        ellipse(9, 2.5, 1.35, 2.5, s.detail);
+        ellipse(-6.5,1.2,0.8,0.9,'#ffffff');
+        ellipse(9.5,1.2,0.8,0.9,'#ffffff');
     }
-    pxAt(12,7,s.accent);
-    dots([[11,8],[12,8],[13,8]],s.light);
-    pxAt(12,9,ink);
-    dots([[4,7],[5,7],[6,7],[18,7],[19,7],[20,7]],s.light);
-    if (state === 'curious') {
-        dots([[8,5],[9,5],[15,5],[16,5]],s.light);
-        pxAt(12,6,s.accent);
-    }
+    // Whiskers remain subtle and do not distort the cheeks.
+    path([[-12,9],[-22,7],[-25,6]],s.light,1.1);
+    path([[-12,11],[-22,12],[-25,13]],s.light,1.1);
+    path([[12,9],[22,7],[25,6]],s.light,1.1);
+    path([[12,11],[22,12],[25,13]],s.light,1.1);
+    if (isGroom && frame % 12 < 7) ellipse(16,12,2,2,s.light);
     if (state === 'scratch') {
-        dots([[8,6],[9,6],[15,6],[16,6]],ink);
-        pxAt(12,8,s.accent);
+        path([[-10,3],[-7,5],[-4,3]],s.detail,2);
+        path([[4,3],[7,5],[10,3]],s.detail,2);
     }
-
-    // Separate little front toes and rear feet make the paws read as cat paws.
-    dots([[8,17],[9,17],[10,17],[14,17],[15,17],[16,17]],s.light);
-    dots([[8,18],[10,18],[14,18],[16,18]],s.shade);
-
-    // Music headphones sit around the ears without hiding the expression.
     if (musicPlaying) {
-        dots([[5,3],[5,2],[6,1],[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,2]],'#252532');
-        dots([[5,3],[5,4],[18,3],[18,4]],'#6ed6df');
-        pxAt(5,4,'#b5f4f5'); pxAt(18,4,'#b5f4f5');
+        path([[-19,-13],[-20,-23],[-12,-29],[0,-31],[12,-29],[20,-22],[19,-13]],'#292b3b',3.2);
+        ellipse(-19,-12,3,5,'#69d5df'); ellipse(19,-12,3,5,'#69d5df');
     }
+    cr.restore();
 
-    if (s.rarity === 'rare') {
-        dots([[10,10],[12,9],[14,10]],s.accent);
-        if (s.pattern.includes('dragon')) dots([[5,0],[6,0],[17,0],[18,0]],s.shade);
+    // Small motion accents and state-specific effects.
+    if (isClimb) {
+        ellipse(43,48,3,2,s.light); ellipse(77,48,3,2,s.light);
     }
-    if (s.pattern === 'stars' || s.pattern === 'galaxy' || s.pattern === 'constellation')
-        dots([[6,10],[12,14],[18,10]],s.light);
-    if (s.pattern === 'rainbow')
-        dots([[7,10],[9,10],[12,10],[15,10],[17,10]],s.accent);
-    if (grooming && t % 12 < 7) dots([[16,8],[17,7]],s.light);
-
-    if (dragging) {
-        // Preserve the requested playful "trying to get free" look.
-        const kick = t % 6 < 3 ? 0 : 1;
-        dots([[6,16+kick],[7,17+kick],[8,17+kick],
-              [15,17+1-kick],[16,17+1-kick],[17,16+1-kick]],s.body);
-        dots([[6,17+kick],[8,18+kick],[16,18+1-kick],[18,17+1-kick]],s.shade);
-        dots([[7,18+kick],[17,18+1-kick]],s.light);
-        // Annoyed squint, not an aggressive expression.
-        dots([[8,6],[9,7],[15,7],[16,6]],s.detail);
-        pxAt(12,9,s.detail);
+    if (isEat) {
+        const food = s.event === 'snow-puff' ? '#eaf7ff' : s.rarity === 'rare' ? '#c9a7ff' : '#e7b56e';
+        ellipse(92,77 + Math.abs(Math.sin(time * 5)) * 2,7,5,food);
+        ellipse(89,74,2,1.5,s.light);
     }
-    if (walking && t % 6 < 3) dots([[7,18],[8,18],[15,18],[16,18]],s.light);
-    if (state === 'jump') {
-        const tucked = jumpProgress < 0.62;
-        const pawY = tucked ? 15 : 17;
-        dots([[7,pawY],[8,pawY+1],[9,pawY+1],[15,pawY+1],[16,pawY+1],[17,pawY]],s.body);
-        dots([[8,pawY+2],[16,pawY+2]],s.light);
-    } else if (state === 'fall') {
-        dots([[5,16],[6,17],[7,18],[18,16],[19,17],[20,18]],s.body);
-        dots([[6,19],[19,19]],s.light);
-    }
-
-    if (snowStage === 'cloud') {
-        shape(['...####...','..######..','.########.','..######..'],7,0,'#eaf5ff');
-        dots([[9,4],[12,4],[15,4]],'#ffffff');
-    } else if (snowStage === 'covered') {
-        shape(['....########....','..############..','.##############.','..############..'],4,7,'#eaf5ff');
-        dots([[6,8],[9,7],[13,8],[16,7],[18,9]],'#ffffff');
-    } else if (snowStage === 'shake') {
-        dots([[3,7],[5,5],[8,4],[16,5],[19,7],[21,9],[6,12],[18,13]],'#eaf5ff');
-    }
-
-
-    if (climbing) {
-        const phase = t % 8;
-        dots(phase < 4 ? [[7,10],[8,9],[15,12],[16,13],[6,16],[17,15]] : [[7,12],[8,13],[15,9],[16,10],[6,15],[17,16]], s.light);
-        dots([[7,11],[16,11]], ink);
-    }
-
-    if (state === 'eat' || state === 'feed-walk') {
-        const bob=Math.abs(Math.sin(t*0.32));
-        const food=s.event==='snow-puff'?'#eaf7ff':s.rarity==='rare'?'#c9a7ff':'#e7b56e';
-        shape(['..####..','.######.','########','.######.'],15,13-Math.round(bob*2),ink);
-        shape(['..####..','.######.','########','.######.'],16,13-Math.round(bob*2),food);
-        dots([[18,12-Math.round(bob*2)],[20,14-Math.round(bob*2)]],s.light);
-        if(t%18<9)dots([[7,8],[8,7],[9,8]],s.accent);
-    }
-
-    if (loveHearts > 0) {
-        for (let h=0; h<Math.min(5,loveHearts); h++) {
-            const hx = 4 + ((h*4 + Math.floor(t/5)) % 16);
-            const hy = 1 + ((h*3 + Math.floor(t/7)) % 5);
-            dots([[hx,hy],[hx+2,hy],[hx-1,hy+1],[hx+3,hy+1],[hx,hy+2],[hx+1,hy+3],[hx+2,hy+2]],'#ff6f9f');
-        }
-    }
-
     if (state === 'special') {
-        const event=s.event;
-        if (event==='fire'||event==='flame-dance') {
-            dots([[18,8],[19,8],[20,7],[21,7],[22,6]],'#ff8b35');
-            dots([[20,8],[21,7],[22,7]],'#ffd65a');
-            if(t%8<4)dots([[21,5],[22,4],[23,5]],'#ffcf62');
-        } else if(event==='ice-breath'||event==='snow-puff') {
-            dots([[18,7],[19,7],[20,6],[21,6],[22,7],[23,7]],'#d9f8ff');
-            dots([[20,5],[22,5],[23,8]],'#ffffff');
-        } else if(event==='mouse'||event==='berry-pounce'||event==='cookie') {
-            const mx=2+Math.round((t%48)/6);
-            dots([[mx,17],[mx+1,16],[mx+2,17],[mx+3,16]],event==='cookie'?'#d8a35f':'#a99aa9');
-            dots([[mx+3,15]],'#f4c2cf');
-        } else if(event==='bat') {
-            dots([[3,4],[4,3],[5,4],[6,3],[7,4],[5,5],[18,3],[19,2],[20,3],[21,2],[22,3],[20,4]],'#51415f');
-        } else if(['starlight','orbit','moonbeam'].includes(event)) {
-            const ox=11+Math.round(Math.sin(t*0.18)*8), oy=3+Math.round(Math.cos(t*0.18)*2);
-            dots([[ox,oy],[ox+1,oy],[ox,oy+1]],'#fff0a8'); dots([[4,8],[20,11]],'#d9d4ff');
-        } else if(event==='coin-flip') {
-            const cy=3+Math.round(Math.abs(Math.sin(t*0.2))*4);
-            dots([[20,cy],[21,cy],[20,cy+1],[21,cy+1]],'#ffd75e');
-        } else if(['petal-dance','flower','leaf-spin'].includes(event)) {
-            dots([[2,6],[4,9],[20,5],[22,9],[3,13],[19,13]],event==='leaf-spin'?'#a8d78b':'#f4b9d0');
-        } else if(event==='bubble') {
-            dots([[3,5],[4,5],[3,6],[4,6],[20,3],[21,3],[20,4],[21,4]],'#a9e8f4');
-        } else if(event==='shadow-blink') {
-            dots([[5,3],[6,2],[7,3],[17,3],[18,2],[19,3]],'#aaa4d8');
-        } else if(event==='hoof-dance') {
-            dots([[5,18],[6,17],[7,18],[17,18],[18,17],[19,18]],'#e6c39b');
+        const event = s.event;
+        if (event === 'fire' || event === 'flame-dance') {
+            ellipse(103,38,5,8,'#ff8b35'); ellipse(105,34,2.5,5,'#ffd65a');
+        } else if (event === 'ice-breath' || event === 'snow-puff') {
+            ellipse(103,40,7,4,'#d9f8ff'); ellipse(111,36,3,3,'#ffffff');
+        } else if (['starlight','orbit','moonbeam'].includes(event)) {
+            const ox = 92 + Math.sin(time * 2) * 10, oy = 25 + Math.cos(time * 2) * 5;
+            ellipse(ox,oy,3,3,'#fff0a8'); ellipse(32,58,2,2,'#d9d4ff');
+        } else if (['petal-dance','flower','leaf-spin'].includes(event)) {
+            ellipse(28,35,3,5,event === 'leaf-spin' ? '#a8d78b' : '#f4b9d0',time);
+            ellipse(96,50,3,5,event === 'leaf-spin' ? '#a8d78b' : '#f4b9d0',-time);
         } else {
-            const ex=3+Math.round(Math.abs(Math.sin(t*0.2))*17), ey=4+(t%12<6?0:2);
-            const color=event==='heart'?'#f29ab7':event==='fish'?'#9ed9e8':event==='yarn'?'#e5a1ce':'#fff0a8';
-            dots([[ex,ey],[ex+1,ey],[ex,ey+1]],color);
+            ellipse(100,36 + Math.sin(time * 3) * 5,3,3,s.accent);
+            ellipse(28,48 + Math.cos(time * 3) * 5,2,2,s.light);
         }
     }
-
-    if (dragging && grabPoint) {
-        const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
-        const gy = Math.max(1, Math.min(GRID_HEIGHT - 2, Math.round(grabPoint.y)));
-        pxAt(gx,gy,s.accent);
-        pxAt(gx,gy-1,s.light);
+    if (snowStage === 'cloud') {
+        ellipse(60,8,15,7,'#eaf5ff'); ellipse(48,11,8,5,'#ffffff'); ellipse(72,11,8,5,'#ffffff');
+    } else if (snowStage === 'covered') {
+        ellipse(60,37,25,18,'#eaf5ff');
+        ellipse(48,25,2,2,'#ffffff'); ellipse(72,29,2,2,'#ffffff');
+    } else if (snowStage === 'shake') {
+        for (let i=0;i<8;i++) ellipse(25 + ((i*19)%72), 18 + ((i*13)%54), 1.8, 1.8,'#eaf5ff');
+    }
+    if (s.rarity === 'rare') {
+        ellipse(60,8,2,2,s.accent);
+        if (s.pattern.includes('dragon')) { triangle([42,19],[45,9],[51,19],s.shade); triangle([69,19],[76,9],[78,20],s.shade); }
+    }
+    if (loveHearts > 0) {
+        for (let h=0;h<Math.min(5,loveHearts);h++) {
+            const hx = 25 + ((h*17 + Math.floor(frame/5)) % 70);
+            const hy = 8 + ((h*11 + Math.floor(frame/7)) % 16);
+            ellipse(hx,hy,2.5,2.5,'#ff6f9f'); ellipse(hx+3,hy,2.5,2.5,'#ff6f9f');
+            triangle([hx-2,hy+1],[hx+5,hy+1],[hx+1.5,hy+7],'#ff6f9f');
+        }
+    }
+    if (isDrag && grabPoint) {
+        const gx = clamp(grabPoint.x / 24 * 120, 5, 115);
+        const gy = clamp(grabPoint.y / 20 * 96, 5, 91);
+        ellipse(gx,gy,2.8,2.8,s.accent); ellipse(gx,gy-2,1.2,1.2,s.light);
     }
     cr.restore();
 }
