@@ -10,7 +10,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: '55 designs: 35 breed-inspired cats plus 20 seasonal and rare event cats.',
+            description: '55 designs: 35 breed-inspired cats plus 20 seasonal and rare event cats. Choose a body shape below.',
         });
         const model = Gtk.StringList.new(SKINS);
         const skin = new Adw.ComboRow({
@@ -19,13 +19,20 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         });
         skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
         appearance.add(skin);
+        const fatnessModel = Gtk.StringList.new(['Skinny', 'Average', 'Fat']);
+        const fatness = new Adw.ComboRow({
+            title: 'Fatness level', subtitle: 'Choose your cat’s body shape.', model: fatnessModel,
+            selected: ['skinny','average','fat'].indexOf(settings.get_string('fatness')) < 0 ? 1 : ['skinny','average','fat'].indexOf(settings.get_string('fatness')),
+        });
+        fatness.connect('notify::selected', () => settings.set_string('fatness', ['skinny','average','fat'][fatness.selected] ?? 'average'));
+        appearance.add(fatness);
         page.add(appearance);
 
         const behaviour = new Adw.PreferencesGroup({
             title: 'Behaviour', description: 'Animation update target: 30 FPS (best effort).',
         });
         const animations = new Adw.SwitchRow({
-            title: 'Animations', subtitle: 'Blink, breathe, sleep, wake, groom, chase, scratch, four-leg walking, jump, climb, land and music headphones.',
+            title: 'Animations', subtitle: 'Blink, breathe, sleep, wake, groom, chase, scratch, walking, jumping, climbing, landing and music headphones. Winter cats can trigger a snowfall event.',
             active: settings.get_boolean('animations-enabled'),
         });
         animations.connect('notify::active', () => settings.set_boolean('animations-enabled', animations.active));
