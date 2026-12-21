@@ -140,7 +140,8 @@ const SIZE = 120;
 const CAT_HEIGHT = 96;
 const GRID = 24;
 const GRID_HEIGHT = 20;
-const TICK_MS = 33; // 30 FPS target; real frame delivery depends on GNOME scheduling.
+const TICK_MS = 33; // Physics and movement tick; sprite animation is paced separately.
+const SPRITE_FRAME_MS = 80; // 12.5 FPS pixel-art animation: smooth, deliberate frames with low paint cost.
 const WALK_SPEED = 2.0;
 const JUMP_DURATION = 0.72;
 const FOOT_OFFSET = 88;
@@ -683,6 +684,7 @@ export default class PixelPawsExtension extends Extension {
     enable() {
         this.settings = this.getSettings();
         this._lastAction = GLib.get_monotonic_time();
+        this._lastSpriteFrame = this._lastAction;
         this._sleepUntil = 0;
         this._snowStage = '';
         this._snowEventUntil = 0;
@@ -1007,8 +1009,15 @@ export default class PixelPawsExtension extends Extension {
 
     _tick() {
         if (!this._actor) return GLib.SOURCE_REMOVE;
-        this._actor.frame++;
         const now = GLib.get_monotonic_time();
+        // Keep physics at 30 Hz, but only advance and repaint the pixel sprite
+        // when a new animation frame is due. This avoids rebuilding hundreds
+        // of Cairo pixel rectangles on every physics tick.
+        const spriteFrameDue = now - (this._lastSpriteFrame ?? 0) >= SPRITE_FRAME_MS * 1000;
+        if (spriteFrameDue) {
+            this._actor.frame++;
+            this._lastSpriteFrame = now;
+        }
         const dt=Math.max(0.008,Math.min(0.055,this._lastPhysicsTick?(now-this._lastPhysicsTick)/1000000:TICK_MS/1000));
         this._lastPhysicsTick=now;
         if (this._actor.dragging) {
@@ -1016,7 +1025,7 @@ export default class PixelPawsExtension extends Extension {
             const tx = this._actor.dragTargetX ?? dx;
             const ty = this._actor.dragTargetY ?? dy;
             this._actor.set_position(tx, ty);
-            this._actor.queue_repaint();
+            if (spriteFrameDue) this._actor.queue_repaint();
             this._positionThoughtBubble();
             if (this._thoughtBubble) this._thoughtBubble.setKind('grab');
             return GLib.SOURCE_CONTINUE;
@@ -1026,7 +1035,7 @@ export default class PixelPawsExtension extends Extension {
                 this._thoughtBubble.setKind(now < this._thoughtUntil ? this._thoughtKind : '');
                 this._positionThoughtBubble();
             }
-            this._actor.queue_repaint();
+            if (spriteFrameDue) this._actor.queue_repaint();
             return GLib.SOURCE_CONTINUE;
         }
 
@@ -1305,7 +1314,7 @@ export default class PixelPawsExtension extends Extension {
         if (this._loveHearts > 0 && pointerDistance < CURSOR_NOTICE_DISTANCE && now - (this._lastAffection ?? 0) < 180000000) {
             this._loveHearts = Math.max(1, this._loveHearts);
         }
-        this._actor.queue_repaint();
+        if (spriteFrameDue) this._actor.queue_repaint();
         if (this._thoughtBubble) {
             const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
             const kind = special || (now < this._thoughtUntil ? this._thoughtKind : '');
