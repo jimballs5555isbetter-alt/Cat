@@ -197,37 +197,43 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     };
 
     const walking = state === 'walk' || state === 'chase';
+    const dragging = state === 'drag';
     const phase = frame % 32;
     const idleWave = Math.sin(frame * 0.16);
-    const bob = walking ? [0, -0.4, -0.8, -0.4][frame % 4] :
+    const struggle = Math.sin(frame * 0.95);
+    const bob = dragging ? Math.sin(frame * 1.15) * 0.8 :
+        walking ? [0, -0.35, -0.7, -0.35][frame % 4] :
         (state === 'jump' || state === 'fall') ? -1 :
-        type === 'mushrooms' ? Math.sin(frame * 0.12) * 0.45 :
-        type === 'hamsters' ? Math.sin(frame * 0.18) * 0.28 :
-        type === 'fish' ? Math.sin(frame * 0.22) * 0.7 :
-        Math.sin(frame * 0.13) * 0.18;
+        type === 'mushrooms' ? Math.sin(frame * 0.12) * 0.35 :
+        type === 'fish' ? Math.sin(frame * 0.22) * 0.45 :
+        type === 'hamsters' ? Math.sin(frame * 0.10) * 0.12 :
+        Math.sin(frame * 0.13) * 0.15;
 
-    // Each companion has its own idle motion, separate from the cat animation.
+    // Each companion has its own idle, movement and dragged-struggle animation.
     cr.translate(0, bob);
     if (type === 'dogs') {
-        // Puppy gently leans while its tail wags.
-        cr.translate(12, 0);
-        cr.rotate((walking ? Math.sin(frame * 0.8) : idleWave) * 0.025);
-        cr.translate(-12, 0);
+        cr.translate(12, 10);
+        cr.rotate(dragging ? struggle * 0.16 : (walking ? Math.sin(frame * 0.8) : idleWave) * 0.025);
+        cr.translate(-12, -10);
     } else if (type === 'hamsters') {
-        // Soft breathing / tiny scurrying bounce.
-        const squash = walking ? 1 + Math.sin(frame * 1.2) * 0.035 : 1 + idleWave * 0.012;
-        cr.translate(12, 18);
+        // Keep the hamster's body stable: subtle breathing when idle, quick foot scurry when walking.
+        const squash = dragging ? 1 + Math.abs(struggle) * 0.055 :
+            walking ? 1 + Math.sin(frame * 1.2) * 0.018 : 1 + idleWave * 0.006;
+        cr.translate(12, 14);
         cr.scale(1 / squash, squash);
-        cr.translate(-12, -18);
+        cr.translate(-12, -14);
+        if (dragging) {
+            cr.translate(12, 13);
+            cr.rotate(struggle * 0.20);
+            cr.translate(-12, -13);
+        }
     } else if (type === 'mushrooms') {
-        // A slow, playful cap sway.
         cr.translate(12, 12);
-        cr.rotate(Math.sin(frame * 0.11) * 0.035);
+        cr.rotate(dragging ? struggle * 0.20 : Math.sin(frame * 0.11) * 0.035);
         cr.translate(-12, -12);
     } else if (type === 'fish') {
-        // Fish gently swims with a side-to-side body sway.
         cr.translate(12, 10);
-        cr.rotate(Math.sin(frame * 0.2) * (walking ? 0.09 : 0.045));
+        cr.rotate(dragging ? struggle * 0.24 : Math.sin(frame * 0.2) * (walking ? 0.07 : 0.035));
         cr.translate(-12, -10);
     }
     if (facing < 0) {
@@ -328,6 +334,35 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         rows([[12,13],[12,13],[12,13]], 0, 7, shadow);
         pixel(10, 7, cream); pixel(10, 8, cream);
         pixel(7, 7, cream); pixel(8, 8, cream);
+    }
+
+    // Dragging becomes a distinct playful struggle animation for every companion.
+    if (dragging && type === 'dogs') {
+        const kick = Math.sin(frame * 1.35) > 0 ? 1 : 0;
+        pixel(5, 16 + kick, ink); pixel(6, 17 + kick, body);
+        pixel(17, 16 + 1 - kick, ink); pixel(18, 17 + 1 - kick, body);
+        pixel(20, 11 + kick, ink); pixel(21, 10 + kick, body);
+        if (phase % 12 < 4) { pixel(7, 2, cream); pixel(17, 2, cream); }
+    } else if (dragging && type === 'hamsters') {
+        // Alternating tiny kicks and flailing paws, without stretching the sprite.
+        const kick = Math.sin(frame * 1.4) > 0 ? 1 : 0;
+        pixel(6, 17 + kick, ink); pixel(7, 18 + kick, body);
+        pixel(16, 17 + 1 - kick, ink); pixel(17, 18 + 1 - kick, body);
+        pixel(8, 12 - kick, cream); pixel(16, 12 + kick, cream);
+        if (phase % 10 < 3) { pixel(10, 6, blush); pixel(15, 6, blush); }
+    } else if (dragging && type === 'mushrooms') {
+        // The mushroom wobbles hard and shakes loose a few spores.
+        const side = Math.sin(frame * 1.1) > 0 ? 1 : -1;
+        pixel(side > 0 ? 22 : 1, 4, cream);
+        pixel(side > 0 ? 23 : 0, 7, white);
+        if (phase % 8 < 4) { pixel(4, 1, cream); pixel(19, 1, cream); }
+    } else if (dragging && type === 'fish') {
+        // Rapid fin and tail flicks while being carried.
+        const flick = Math.sin(frame * 1.5) > 0 ? 2 : 0;
+        pixel(2, 8 + flick, ink); pixel(3, 9 + flick, shadow);
+        pixel(12, 2 + (flick ? 1 : 0), shadow);
+        pixel(12, 15 - (flick ? 1 : 0), shadow);
+        if (phase % 9 < 4) { pixel(21, 5, white); pixel(22, 4, white); }
     }
 
     // Small character-specific details make the motion readable at pixel scale.
