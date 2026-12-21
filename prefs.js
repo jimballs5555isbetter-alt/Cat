@@ -45,9 +45,9 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         behaviour.add(wander);
         page.add(behaviour);
 
-        const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });
+        const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a food bowl. Your cat crawls over, eats, then shows affection hearts when you bring the cursor close.' });
         controls.add(new Adw.ActionRow({
-            title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a snack or a special skin-themed treat.',
+            title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a food bowl; your cat crawls over and eats.',
         }));
         controls.add(new Adw.ActionRow({
             title: 'Enable or disable', subtitle: 'Use the switch in GNOME Extensions. Disabling removes the cat and stops its timer.',
