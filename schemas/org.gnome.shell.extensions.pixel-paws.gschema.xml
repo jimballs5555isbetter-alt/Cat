@@ -16,5 +16,15 @@
       <summary>Cat vertical position</summary>
       <description>Saved vertical position of the cat.</description>
     </key>
+    <key name="animations-enabled" type="b">
+      <default>true</default>
+      <summary>Enable cat animations</summary>
+      <description>Animate idle, walking, jumping, landing, sleeping and waking states.</description>
+    </key>
+    <key name="wander-enabled" type="b">
+      <default>true</default>
+      <summary>Enable wandering</summary>
+      <description>Allow the cat to explore available window-top perches.</description>
+    </key>
   </schema>
 </schemalist>
