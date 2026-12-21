@@ -40,7 +40,7 @@ function px(cr, x, y, color) {
     cr.fill();
 }
 
-function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress) {
+function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null) {
     cr.save();
     cr.setOperator(0);
     cr.paint();
@@ -186,6 +186,17 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         px(cr,1,11,s.light);
         px(cr,2,12,s.light);
     }
+    if (state === 'drag' && grabPoint) {
+        // A small local stretch at the grabbed patch makes the contact point
+        // appear to lift ahead of the rest of the cat while it is carried.
+        const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
+        const gy = Math.max(2, Math.min(GRID - 2, Math.round(grabPoint.y)));
+        px(cr, gx, gy - 1, s.light);
+        px(cr, gx, gy, s.accent);
+        px(cr, gx - 1, gy, s.body);
+        px(cr, gx + 1, gy, s.body);
+        if (t % 4 < 2) px(cr, gx, gy - 2, s.light);
+    }
     cr.restore();
 }
 const PixelCat = GObject.registerClass(
@@ -205,7 +216,7 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             drawCat(
                 cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress);
+                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint);
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -227,8 +238,8 @@ class PixelCat extends St.DrawingArea {
         if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
         const [px0, py0] = event.get_coords();
         const [ax, ay] = this.get_transformed_position();
-        const [localX, localY] = this.transform_stage_point(px0, py0);
-        this.grabPoint = { x: localX / SIZE * GRID, y: localY / SIZE * GRID };
+        const [ok, localX, localY] = this.transform_stage_point(px0, py0);
+        this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / SIZE * GRID } : { x: GRID / 2, y: GRID / 2 };
         this.dragging = true;
         this.state = 'drag';
         this.dragOffsetX = px0 - ax;
@@ -406,11 +417,13 @@ export default class PixelPawsExtension extends Extension {
         this._actor.frame = 0;
     }
     _chooseDestination(x, y, monitor) {
+        // Choose the nearest known roof/floor, not a random perch. This keeps
+        // wandering predictable and reduces long, surprising drops.
         const choices = this._perches(monitor)
             .filter(p => Math.abs(p.x - x) + Math.abs(p.y - y) > 110)
             .sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) -
                 (Math.abs(b.x - x) + Math.abs(b.y - y)));
-        return choices.length ? choices[Math.floor(Math.random() * Math.min(choices.length, 3))] : null;
+        return choices[0] ?? null;
     }
 
     _startJump(target) {
