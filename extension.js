@@ -282,63 +282,60 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
 }
 
 const ThoughtBubble = GObject.registerClass(
-class ThoughtBubble extends St.DrawingArea {
+class ThoughtBubble extends St.BoxLayout {
     _init() {
-        super._init({ width: 62, height: 48, reactive: false });
-        this.kind = '';
-        this.visible = false;
-        this.connect('repaint', area => {
-            const cr = area.get_context();
-            const [w,h] = area.get_surface_size();
-            cr.save();
-            cr.scale(w/62,h/48);
-            cr.setSourceRGBA(0.99,0.99,1,0.98);
-            cr.arc(31,18,15,Math.PI,Math.PI*2);
-            cr.arc(31,18,15,-Math.PI/2,Math.PI/2);
-            cr.closePath(); cr.fill();
-            cr.arc(20,34,3,0,Math.PI*2); cr.arc(14,40,2,0,Math.PI*2); cr.fill();
-            if (this.kind==='sleep' || this.kind==='grab') {
-                cr.setSourceRGBA(0.20,0.22,0.30,1);
-                cr.selectFontFace('Sans',0,1);
-                cr.setFontSize(this.kind==='sleep'?15:18);
-                cr.moveTo(18,24); cr.showText(this.kind==='sleep'?'Zzz':'!!!');
-            } else if (this.kind==='music') {
-                cr.setSourceRGBA(0.18,0.23,0.32,1);
-                cr.setLineWidth(3.2); cr.setLineCap(1);
-                cr.moveTo(29,11); cr.lineTo(29,26); cr.lineTo(25,26);
-                cr.stroke();
-                cr.arc(23,27,4,0,Math.PI*2); cr.fill();
-                cr.moveTo(29,11); cr.lineTo(40,8); cr.lineTo(40,22);
-                cr.stroke();
-                cr.arc(35,23,4,0,Math.PI*2); cr.fill();
-            } else if (this.kind==='chatgpt') {
-                // Interlocking rounded loops forming the six-part ChatGPT blossom mark.
-                cr.setSourceRGBA(0.12,0.14,0.17,1);
-                cr.setLineWidth(2.25); cr.setLineCap(1); cr.setLineJoin(1);
-                const cx=31, cy=19;
-                // Six rounded interlocking petals; this avoids the old star-like mark.
-                for (let i=0;i<6;i++) {
-                    const a=i*Math.PI/3;
-                    cr.save();
-                    cr.translate(cx+Math.cos(a)*3.2, cy+Math.sin(a)*3.2);
-                    cr.rotate(a+Math.PI/2);
-                    cr.scale(0.72,1);
-                    cr.arc(0,0,5.0,0,Math.PI*2);
-                    cr.stroke();
-                    cr.restore();
-                }
-                cr.arc(cx,cy,2.4,0,Math.PI*2);
-                cr.stroke();
-            }
-            cr.restore();
-            area.release_context(cr);
+        super._init({
+            vertical: false,
+            reactive: false,
+            visible: false,
+            style: 'background-color: rgba(250,250,252,0.97); color: #20212a; border: 1px solid rgba(70,70,85,0.22); border-radius: 16px; padding: 6px 9px; spacing: 6px;'
         });
+        this.kind = '';
+        this._icon = new St.Icon({ icon_size: 23, y_align: Clutter.ActorAlign.CENTER });
+        this._label = new St.Label({
+            text: '',
+            y_align: Clutter.ActorAlign.CENTER,
+            style: 'font-size: 13px; font-weight: 700; color: #20212a;'
+        });
+        this.add_child(this._icon);
+        this.add_child(this._label);
+
+        // Prefer the installed ChatGPT desktop/PWA icon so the bubble uses the
+        // exact icon already registered on this desktop, rather than a hand-drawn mark.
+        this._chatIcon = null;
+        try {
+            const apps = Gio.AppInfo.get_all();
+            const chatApp = apps.find(app => {
+                const name = (app.get_name?.() ?? '').toLowerCase();
+                const id = (app.get_id?.() ?? '').toLowerCase();
+                return name.includes('chatgpt') || id.includes('chatgpt');
+            });
+            this._chatIcon = chatApp?.get_icon?.() ?? null;
+        } catch (e) {
+            this._chatIcon = null;
+        }
     }
+
     setKind(kind) {
-        if (this.kind===kind) return;
-        this.kind=kind;
-        this.visible=Boolean(kind);
-        if (this.visible) this.queue_repaint();
+        if (this.kind === kind) return;
+        this.kind = kind;
+        this.visible = Boolean(kind);
+        if (!kind) return;
+
+        if (kind === 'chatgpt') {
+            if (this._chatIcon) this._icon.gicon = this._chatIcon;
+            else this._icon.icon_name = 'applications-science-symbolic';
+            this._label.text = 'ChatGPT';
+        } else if (kind === 'music') {
+            this._icon.icon_name = 'audio-x-generic-symbolic';
+            this._label.text = 'Music';
+        } else if (kind === 'sleep') {
+            this._icon.icon_name = 'weather-clear-night-symbolic';
+            this._label.text = 'Zzz';
+        } else if (kind === 'grab') {
+            this._icon.icon_name = 'emblem-important-symbolic';
+            this._label.text = '!!!';
+        }
     }
 });
 
