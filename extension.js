@@ -76,6 +76,29 @@ const SKINS = [
     { name: 'Void Kitty', body: '#242333', shade: '#10101a', light: '#b9b5df', accent: '#8c7be8', detail: '#080812', fur:'sleek', pattern:'stars', build:'sleek', tail:'long', ears:'pointed' },
     { name: 'Strawberry Cream', body: '#f1c7c0', shade: '#b8797e', light: '#fff0e6', accent: '#dc7185', detail: '#70434a', fur:'silky', pattern:'spots', build:'normal', tail:'plume', ears:'normal' },
 ];
+
+const CAT_EVENTS = [
+'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
+'paw-tap','stretch','pounce','yarn','leaf-spin','bubble','shadow-blink','berry-pounce',
+'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
+'paw-tap','stretch','pounce','yarn','leaf-spin','bubble','shadow-blink','berry-pounce',
+'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
+'paw-tap','stretch','pounce'
+];
+SKINS.forEach((skin,index)=>{skin.event=CAT_EVENTS[index%CAT_EVENTS.length];});
+const NAMED_EVENTS = {
+'Classic Ginger':'mouse','Gingerbread':'cookie','Ember Dragon':'fire',
+'Frost Dragon':'ice-breath','Celestial Dragon':'starlight','Phoenix':'flame-dance',
+'Winter Frost':'snow-puff','Snowflake':'snow-puff','Reindeer':'hoof-dance',
+'Pumpkin Jack':'bat','Ghost Kitty':'shadow-blink','Galaxy Nebula':'orbit',
+'Treasure Hoard':'coin-flip','Sakura Blossom':'petal-dance','Forest Sprite':'leaf-spin',
+'Bubblegum':'bubble','Void Kitty':'shadow-blink','Strawberry Cream':'berry-pounce'
+};
+SKINS.forEach(skin=>{if(NAMED_EVENTS[skin.name])skin.event=NAMED_EVENTS[skin.name];});
+
 const SIZE = 120;
 const CAT_HEIGHT = 96;
 const GRID = 24;
