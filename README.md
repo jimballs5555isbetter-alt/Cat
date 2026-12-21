@@ -4,7 +4,7 @@ A small pixel-art cat GNOME Shell extension.
 
 ## Included
 - 100 skins: 35 breed-inspired cats plus exactly 20 seasonal and rare designs, including winter, Christmas, Halloween, dragon, phoenix, celestial, and galaxy themes. Event and rare skins are included in the picker; they are not currently time-locked.
-- Refined pixel-art animation: breathing, blinking, sleeping, waking, grooming, curious reactions, cursor chase, playful scratching, a six-phase alternating-leg walk cycle, jump, climb, fall, landing and direct pointer-locked dragging with a saved grab offset.
+- Rebuilt animation renderer: independent head, torso, tail and articulated paw motion; smooth breathing and blinking; distinct walk, jump, climb, fall, landing, grooming, scratching, eating, sleeping, waking and drag poses. The renderer uses stable proportions and restrained squash/stretch rather than deforming the entire cat.
 - 30 FPS target animation tick (33 ms). Actual frame delivery depends on GNOME Shell load and display scheduling; this is not a hard real-time guarantee.
 - Continuously re-checks visible window frames for approximate roof platforms; selects the nearest known perch and uses a parabolic jump between vertically displaced surfaces.
 - Left-drag to reposition with direct pointer tracking. Right-click to drop a food bowl; the cat crawls over, eats, removes the bowl when finished, and gains affection. Up to five affection hearts appear around the cat when the cursor comes close.
@@ -18,7 +18,7 @@ A small pixel-art cat GNOME Shell extension.
 - When GNOME Overview opens (usually with the Super key), the cat rechecks whether a window is supporting it and falls if there is no window-only support.
 - Sleep sessions last a random 1–5 minutes. Clicking or dragging wakes the cat; losing support while asleep wakes it into a fall.
 - Winter skins (Winter Frost, Christmas Elf, Candy Cane, Snowflake, Gingerbread and Reindeer) have a 10% snowfall chance on each 20-second check when no snow event is active. A cloud appears, snow covers the cat, and after two seconds the cat shakes it off.
-- Jumping uses tucked paws during ascent and extended paws during descent/landing.
+- Jumping follows a ballistic gravity arc with a calculated launch velocity and landing time; paws tuck during ascent and extend for landing.
 
 ## Install on Bazzite / Fedora GNOME
 ```bash
