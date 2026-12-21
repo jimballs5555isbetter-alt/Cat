@@ -102,59 +102,63 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     const s = SKINS[skinIndex] ?? SKINS[0];
     const t = frame;
     const sleeping = state === 'sleep';
+    const dragging = state === 'drag';
     const jumping = state === 'jump' || state === 'fall';
     const grooming = state === 'groom';
-    const walk = state === 'walk' || state === 'chase';
-    const bob = sleeping ? Math.sin(t * 0.12) * 0.1 :
-        jumping ? -0.45 : walk ? [0, -0.12, -0.2, -0.12, 0, 0.08][t % 6] :
-        Math.sin(t * 0.06) * 0.035;
-    const tailSwing = state === 'drag'
-        ? Math.round(Math.sin(t * 0.75) * 3)
-        : Math.round(Math.sin(t * 0.18) * 1);
+    const walking = state === 'walk' || state === 'chase';
     const ink = '#211d25';
     const pxAt = (x, y, color) => px(cr, x, y, color);
-    const shape = (rows, x, y, color) => {
-        rows.forEach((row, ry) => {
-            for (let rx = 0; rx < row.length; rx++)
-                if (row[rx] === '#') pxAt(x + rx, y + ry, color);
-        });
-    };
-    const dots = (coords, color) => coords.forEach(([x, y]) => pxAt(x, y, color));
+    const dots = (coords, color) => coords.forEach(([x,y]) => pxAt(x,y,color));
+    const shape = (rows, x, y, color) => rows.forEach((row, ry) => {
+        for (let rx = 0; rx < row.length; rx++)
+            if (row[rx] === '#') pxAt(x + rx, y + ry, color);
+    });
 
-    // Sleeping cats lie down and curl up instead of remaining upright.
+    // Keep the existing playful resistance animation: the whole cat twists,
+    // while its tail and paws wriggle independently.
+    const bob = jumping ? -0.45 : walking ? [0,-0.12,-0.2,-0.12,0,0.08][t % 6] : 0;
+    cr.translate(12, bob);
+    cr.scale(facing < 0 ? -1 : 1, 1);
+    cr.translate(-12, 0);
+    if (dragging) {
+        const twist = Math.sin(t * 0.72) * 0.20 + Math.sin(t * 1.31) * 0.07;
+        cr.translate(12, 10);
+        cr.rotate(twist);
+        cr.translate(-12, -10);
+    }
+
     if (sleeping) {
-        cr.translate(12, 0);
-        cr.scale(facing < 0 ? -1 : 1, 1);
-        cr.translate(-12, 0);
+        // A proper low, curled sleeping cat: tucked head, rounded back,
+        // closed eyes and a tail wrapped around the paws.
         const breath = Math.round(Math.sin(t * 0.12) * 0.35);
-        // Curled tail wraps around the haunches.
-        const sleepTail = [[17,14],[19,14],[20,13],[20,11],[19,10],[18,10],[17,11],[17,12]];
-        sleepTail.forEach(([x,y],i) => {
+        const tail = [[17,15],[19,15],[20,14],[21,13],[21,11],[20,10],[19,10],[18,11],[18,12]];
+        tail.forEach(([x,y],i) => {
             pxAt(x,y,ink);
             pxAt(x,y-1,i%3===0?s.shade:s.body);
         });
         if (s.tail === 'plume' || s.tail === 'thick')
-            dots([[18,9],[19,9],[20,10],[20,11]],s.light);
-        // Low, horizontal body with tucked paws.
+            dots([[19,9],[20,9],[21,10]],s.light);
+
         shape([
-            '....############....',
-            '..################..',
-            '.##################.',
+            '.....############...',
+            '..#################.',
+            '.###################',
             '####################',
             '####################',
             '.##################.',
             '..################..'
         ],2,10+breath,ink);
         shape([
-            '....############....',
-            '..################..',
-            '.##################.',
-            '.##################.',
+            '.....############...',
+            '..#################.',
+            '.###################',
+            '.###################',
             '..################..'
         ],3,11+breath,s.body);
         dots([[8,14+breath],[9,14+breath],[10,14+breath],
               [13,14+breath],[14,14+breath],[15,14+breath]],s.light);
-        // Head rests on the front paws; ears remain distinctly feline.
+
+        // Head rests sideways against the front paws, with two small ears.
         shape([
             '..##......##..',
             '.####....####.',
@@ -172,13 +176,14 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
             '..##########..'
         ],3,6,s.body);
         dots([[5,6],[6,6],[13,6],[14,6]],s.accent);
-        // Closed, relaxed eyes and a tiny nose/muzzle.
-        dots([[6,10],[7,10],[12,10],[13,10]],s.detail);
+        // Relaxed closed eyes, tiny nose and short muzzle.
+        dots([[6,10],[7,10],[12,10],[13,10]],ink);
         pxAt(10,11,s.accent);
         dots([[9,12],[10,12],[11,12]],s.light);
-        // Preserve coat identity with a few small markings on the curled flank.
+
+        // Preserve each coat's visual identity without cluttering the pose.
         const sleepMarks = {
-            mackerel:[[6,13],[9,14],[15,13]], classic:[[7,13],[12,14],[16,13]],
+            mackerel:[[7,13],[10,14],[15,13]], classic:[[7,13],[12,14],[16,13]],
             tabby:[[7,13],[11,14],[15,13]], rosettes:[[7,13],[12,14],[16,13]],
             spots:[[7,13],[12,14],[16,13]], galaxy:[[7,13],[12,14],[16,13]],
             stars:[[7,13],[12,14],[16,13]], rainbow:[[7,13],[10,13],[13,13],[16,13]],
@@ -196,177 +201,173 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         return;
     }
 
-    cr.translate(12, bob);
-    cr.scale(facing < 0 ? -1 : 1, 1);
-    cr.translate(-12, 0);
-    if (state === 'drag') {
-        const twist = Math.sin(t * 0.72) * 0.20 + Math.sin(t * 1.31) * 0.07;
-        cr.translate(12, 10);
-        cr.rotate(twist);
-        cr.translate(-12, -10);
-    }
-
-    // Tail: a clean curved pixel silhouette behind the seated body.
-    let tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[19,8+tailSwing],[18,8+tailSwing]];
-    if (s.tail === 'plume') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[19,8+tailSwing],[18,7+tailSwing],[17,7+tailSwing],[18,6+tailSwing]];
-    if (s.tail === 'thick') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[19,8+tailSwing],[18,8+tailSwing],[18,9+tailSwing]];
-    if (s.tail === 'bob') tail = [[18,14],[19,13+tailSwing],[19,12+tailSwing]];
-    if (s.tail === 'whip') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[21,8+tailSwing]];
-    if (s.tail === 'ringed') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[19,8+tailSwing]];
-    if (s.tail === 'spade') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[21,8+tailSwing],[22,9+tailSwing],[21,10+tailSwing]];
-    if (s.tail === 'flame') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[21,8+tailSwing]];
-    if (s.tail === 'wispy' || s.tail === 'nebula') tail = [[18,13],[19,12+tailSwing],[20,11+tailSwing],[20,9+tailSwing],[21,8+tailSwing]];
+    // Tail is clearly separate from the haunches, with a cat-like upright curl.
+    const tailSwing = dragging ? Math.round(Math.sin(t * 0.75) * 3) :
+        Math.round(Math.sin(t * 0.18) * 1);
+    let tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,9+tailSwing]];
+    if (s.tail === 'plume') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[19,9+tailSwing],[18,8+tailSwing],[17,8+tailSwing]];
+    if (s.tail === 'bob') tail = [[18,15],[19,14+tailSwing],[19,13+tailSwing]];
+    if (s.tail === 'whip') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
+    if (s.tail === 'spade') tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing],[22,10+tailSwing]];
+    if (s.tail === 'flame' || s.tail === 'wispy' || s.tail === 'nebula')
+        tail = [[18,14],[19,13+tailSwing],[20,12+tailSwing],[20,10+tailSwing],[21,9+tailSwing]];
     tail.forEach(([x,y],i) => {
         pxAt(x,y,ink);
-        pxAt(x,y-1,i%3===0 ? s.shade : s.body);
+        pxAt(x,y-1,i%3===0?s.shade:s.body);
     });
-    if (s.tail === 'spade') dots([[21,7+tailSwing],[22,8+tailSwing],[22,9+tailSwing]],s.accent);
-    if (s.tail === 'flame') dots([[20,7+tailSwing],[21,8+tailSwing]],s.light);
-    if (s.tail === 'plume') dots([[17,6+tailSwing],[18,6+tailSwing],[19,7+tailSwing]],s.light);
+    if (s.tail === 'spade') dots([[21,8+tailSwing],[22,9+tailSwing],[22,10+tailSwing]],s.accent);
+    if (s.tail === 'flame') dots([[20,8+tailSwing],[21,9+tailSwing]],s.light);
+    if (s.tail === 'plume') dots([[17,7+tailSwing],[18,7+tailSwing]],s.light);
 
-    // Seated body: broad haunches, compact chest and two visible front paws.
+    // Main seated silhouette: distinct neck, chest, haunches and two front paws.
     shape([
-        '.....########.....',
-        '...############...',
-        '..##############..',
-        '.################.',
-        '##################',
-        '##################',
-        '.################.',
-        '..##############..',
-        '....##########....'
-    ],3,10,ink);
-    shape([
-        '.....########.....',
-        '...############...',
-        '..##############..',
-        '.################.',
-        '.################.',
-        '..##############..',
-        '....##########....'
-    ],4,11,s.body);
-    dots([[8,13],[9,13],[10,13],[11,13],[12,13],[13,13],
-          [9,14],[10,14],[11,14],[12,14],[13,14]],s.light);
-    if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
-        dots([[6,16],[7,17],[8,17],[15,17],[16,17],[17,16]],s.shade);
-    if (['long','shaggy','double','plush','woolly','soft','velvet','feathered'].includes(s.fur))
-        dots([[5,13],[6,12],[17,13],[18,14],[7,17],[16,17]],s.light);
-    if (['curly','rex','wavy','scales','cosmic'].includes(s.fur))
-        dots([[7,12],[16,12],[8,15],[15,15],[10,16],[13,16]],s.light);
-    if (s.fur === 'hairless')
-        dots([[8,13],[9,14],[16,13],[15,14]],s.shade);
-
-    const coatMarks = {
-        mackerel:[[7,12],[9,13],[15,12],[17,13]], classic:[[7,13],[12,12],[17,14]],
-        tabby:[[8,12],[12,14],[16,12]], 'bold-stripes':[[7,12],[8,12],[16,12],[17,12]],
-        rosettes:[[8,13],[12,15],[16,13]], spots:[[7,12],[12,14],[17,12]],
-        'large-spots':[[8,13],[13,12],[17,15]], ticked:[[7,12],[9,13],[15,13],[17,12]],
-        calico:[[7,12],[8,13],[16,12],[17,13]], tortie:[[7,13],[11,12],[16,14]],
-        tuxedo:[[11,16],[12,16],[13,16]], van:[[15,12],[16,12]],
-        points:[[7,13],[17,13]], mitted:[[7,13],[17,13]], smoke:[[8,13],[12,12],[16,13]],
-        tipped:[[7,12],[11,12],[15,12],[17,12]], frost:[[8,12],[12,14],[16,12]],
-        holly:[[7,12],[16,13],[17,12]], candy:[[8,12],[12,14],[16,12]],
-        snow:[[8,13],[12,12],[16,14]], icing:[[7,12],[9,12],[15,12],[17,12]],
-        antlers:[[8,13],[12,12],[16,13]], pumpkin:[[7,12],[11,14],[16,12]],
-        stars:[[7,12],[12,14],[17,12]], ghost:[[8,12],[16,13]], cape:[[7,12],[8,14],[9,15]],
-        dragon:[[7,12],[9,14],[13,12],[16,14]], 'ice-scales':[[7,12],[9,14],[13,12],[16,14]],
-        constellation:[[7,12],[11,14],[16,12]], flame:[[7,12],[9,13],[13,12],[16,13]],
-        galaxy:[[7,12],[11,14],[16,12]], filigree:[[7,12],[11,13],[16,12]],
-        moon:[[8,12],[12,14],[16,12]], petals:[[7,12],[11,14],[16,12]],
-        coins:[[8,12],[12,14],[16,12]], rainbow:[[7,12],[9,13],[12,12],[15,13],[17,12]]
-    }[s.pattern] ?? [];
-    coatMarks.forEach(([x,y],i) => pxAt(x,y,i%2 ? s.detail : s.shade));
-    if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern))
-        dots([[9,11],[13,11],[17,13]],s.light);
-    if (s.pattern === 'holly') dots([[16,11],[17,11],[17,10]],s.accent);
-    if (s.pattern === 'pumpkin') dots([[10,11],[11,11],[12,11],[13,11]],s.light);
-
-    // Head: oversized, rounded and softly outlined, like the reference sprites.
-    shape([
-        '.....##....##.....',
-        '....####..####....',
-        '...################...',
-        '..##################..',
-        '.####################.',
-        '######################',
-        '######################',
-        '######################',
-        '.####################.',
-        '..##################..',
-        '....############....'
-    ],1,0,ink);
-    shape([
-        '.....##....##.....',
-        '....####..####....',
+        '......########......',
+        '....############....',
         '...##############...',
         '..################..',
         '.##################.',
         '.##################.',
+        '..################..',
+        '...##############...',
+        '....############....'
+    ],2,9,ink);
+    shape([
+        '......########......',
+        '....############....',
+        '...##############...',
+        '..################..',
+        '..################..',
+        '...##############...',
+        '....############....'
+    ],3,10,s.body);
+    // Chest bib and belly shading.
+    dots([[9,11],[10,11],[11,11],[12,11],[13,11],[14,11],
+          [10,12],[11,12],[12,12],[13,12]],s.light);
+    if (['cobby','round','stocky','large','giant','regal'].includes(s.build))
+        dots([[5,15],[6,16],[7,16],[16,16],[17,16],[18,15]],s.shade);
+    if (['long','shaggy','double','plush','woolly','soft','velvet','feathered'].includes(s.fur))
+        dots([[4,12],[5,11],[17,12],[18,13],[6,16],[17,16]],s.light);
+    if (['curly','rex','wavy','scales','cosmic'].includes(s.fur))
+        dots([[7,11],[16,11],[8,14],[15,14],[10,15],[14,15]],s.light);
+    if (s.fur === 'hairless') dots([[8,12],[9,13],[16,12],[15,13]],s.shade);
+
+    // Coat markings remain subtle and follow the rounded body.
+    const coatMarks = {
+        mackerel:[[7,11],[9,12],[15,11],[17,12]], classic:[[7,12],[12,11],[17,13]],
+        tabby:[[8,11],[12,13],[16,11]], 'bold-stripes':[[7,11],[8,11],[16,11],[17,11]],
+        rosettes:[[8,12],[12,14],[16,12]], spots:[[7,11],[12,13],[17,11]],
+        'large-spots':[[8,12],[13,11],[17,14]], ticked:[[7,11],[9,12],[15,12],[17,11]],
+        calico:[[7,11],[8,12],[16,11],[17,12]], tortie:[[7,12],[11,11],[16,13]],
+        tuxedo:[[11,15],[12,15],[13,15]], van:[[15,11],[16,11]],
+        points:[[7,12],[17,12]], mitted:[[7,12],[17,12]], smoke:[[8,12],[12,11],[16,12]],
+        tipped:[[7,11],[11,11],[15,11],[17,11]], frost:[[8,11],[12,13],[16,11]],
+        holly:[[7,11],[16,12],[17,11]], candy:[[8,11],[12,13],[16,11]],
+        snow:[[8,12],[12,11],[16,13]], icing:[[7,11],[9,11],[15,11],[17,11]],
+        antlers:[[8,12],[12,11],[16,12]], pumpkin:[[7,11],[11,13],[16,11]],
+        stars:[[7,11],[12,13],[17,11]], ghost:[[8,11],[16,12]], cape:[[7,11],[8,13],[9,14]],
+        dragon:[[7,11],[9,13],[13,11],[16,13]], 'ice-scales':[[7,11],[9,13],[13,11],[16,13]],
+        constellation:[[7,11],[11,13],[16,11]], flame:[[7,11],[9,12],[13,11],[16,12]],
+        galaxy:[[7,11],[11,13],[16,11]], filigree:[[7,11],[11,12],[16,11]],
+        moon:[[8,11],[12,13],[16,11]], petals:[[7,11],[11,13],[16,11]],
+        coins:[[8,11],[12,13],[16,11]], rainbow:[[7,11],[9,12],[12,11],[15,12],[17,11]]
+    }[s.pattern] ?? [];
+    coatMarks.forEach(([x,y],i)=>pxAt(x,y,i%2?s.detail:s.shade));
+    if (['dragon','ice-scales','constellation','galaxy'].includes(s.pattern))
+        dots([[9,10],[13,10],[17,12]],s.light);
+    if (s.pattern === 'holly') dots([[16,10],[17,10],[17,9]],s.accent);
+    if (s.pattern === 'pumpkin') dots([[10,10],[11,10],[12,10],[13,10]],s.light);
+
+    // Head is a compact cat head with tall ears and a softer cheek shape.
+    shape([
+        '....##......##....',
+        '...####....####...',
+        '..################..',
+        '.##################.',
+        '####################',
+        '####################',
+        '####################',
         '.##################.',
         '..################..',
         '....############....'
-    ],2,1,s.body);
-    dots([[6,3],[7,3],[16,3],[17,3]],s.accent);
-    if (s.ears === 'folded') dots([[6,3],[7,4],[16,4],[17,3]],s.shade);
+    ],2,0,ink);
+    shape([
+        '....##......##....',
+        '...####....####...',
+        '..##############..',
+        '.################.',
+        '.################.',
+        '.################.',
+        '..##############..',
+        '....############..'
+    ],3,1,s.body);
+    // Inner ears.
+    dots([[6,2],[7,2],[16,2],[17,2]],s.accent);
+    if (s.ears === 'folded') dots([[5,2],[6,3],[17,3],[18,2]],s.shade);
     if (s.ears === 'tufted' || s.ears === 'huge')
-        dots([[4,2],[5,1],[18,1],[19,2]],s.light);
+        dots([[4,1],[5,0],[18,0],[19,1]],s.light);
     if (s.ears === 'horns')
         dots([[5,1],[6,0],[7,1],[16,1],[17,0],[18,1]],s.accent);
     if (s.ears === 'crown')
         dots([[8,1],[9,0],[10,1],[14,1],[15,0],[16,1]],s.light);
-    if (s.ears === 'moon' || s.ears === 'star')
-        dots([[6,1],[17,1]],s.accent);
 
-    // Face: balanced eyes, a tiny pink nose and a subtle smile; no sharp stare.
-    const blink = sleeping || (t % 110 >= 106 && t % 110 <= 108);
+    // Friendly, readable face: smaller round eyes, clear pupils, tiny nose,
+    // curved mouth and whiskers. Avoids the wide, fixed stare of the old sprite.
+    const blink = (t % 96 >= 92 && t % 96 <= 94);
     if (blink) {
-        dots([[7,6],[8,6],[16,6],[17,6]],s.detail);
+        dots([[8,6],[9,6],[15,6],[16,6]],ink);
     } else {
-        dots([[7,6],[8,6],[16,6],[17,6]],ink);
-        dots([[8,6],[17,6]],s.light);
+        dots([[8,5],[9,5],[15,5],[16,5]],s.light);
+        dots([[9,6],[16,6]],ink);
     }
     pxAt(12,7,s.accent);
     dots([[11,8],[12,8],[13,8]],s.light);
     pxAt(12,9,ink);
-    dots([[4,8],[5,8],[6,8],[18,8],[19,8],[20,8]],s.light);
-    if (state === 'curious' || state === 'scratch') pxAt(12,6,s.accent);
+    dots([[4,7],[5,7],[6,7],[18,7],[19,7],[20,7]],s.light);
+    if (state === 'curious') {
+        dots([[8,5],[9,5],[15,5],[16,5]],s.light);
+        pxAt(12,6,s.accent);
+    }
+    if (state === 'scratch') {
+        dots([[8,6],[9,6],[15,6],[16,6]],ink);
+        pxAt(12,8,s.accent);
+    }
 
-    // Music headphones remain clear but do not cover the eyes or muzzle.
+    // Music headphones sit around the ears without hiding the expression.
     if (musicPlaying) {
-        dots([[6,3],[6,2],[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,2]],'#252532');
-        dots([[6,3],[6,4],[18,3],[18,4]],'#6ed6df');
-        pxAt(6,4,'#b5f4f5'); pxAt(18,4,'#b5f4f5');
+        dots([[5,3],[5,2],[6,1],[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,2]],'#252532');
+        dots([[5,3],[5,4],[18,3],[18,4]],'#6ed6df');
+        pxAt(5,4,'#b5f4f5'); pxAt(18,4,'#b5f4f5');
     }
 
     if (s.rarity === 'rare') {
-        dots([[11,11],[12,10],[13,11]],s.accent);
+        dots([[10,10],[12,9],[14,10]],s.accent);
         if (s.pattern.includes('dragon')) dots([[5,0],[6,0],[17,0],[18,0]],s.shade);
     }
     if (s.pattern === 'stars' || s.pattern === 'galaxy' || s.pattern === 'constellation')
-        dots([[6,10],[12,15],[18,10]],s.light);
+        dots([[6,10],[12,14],[18,10]],s.light);
     if (s.pattern === 'rainbow')
         dots([[7,10],[9,10],[12,10],[15,10],[17,10]],s.accent);
-    if (grooming && t % 12 < 7) dots([[16,9],[17,8]],s.light);
-    if (state === 'drag') {
-        // Flailing paws and little claws make the cat look like it is wriggling free.
-        const kick = t % 6 < 3 ? 0 : 1;
-        dots([[7,17+kick],[8,18+kick],[9,18+kick],
-              [15,18+1-kick],[16,18+1-kick],[17,17+1-kick]],s.body);
-        dots([[7,18+kick],[9,19+kick],[16,19+1-kick],[18,18+1-kick]],s.shade);
-        dots([[8,19+kick],[17,19+1-kick]],s.light);
-        // Annoyed, narrowed eyes and a tiny frown.
-        dots([[7,6],[8,7],[16,7],[17,6]],s.detail);
-        pxAt(12,9,s.detail);
-        dots([[10,1],[11,0],[12,1]],s.accent);
-    }
-    if (walk && t % 6 < 3) dots([[8,18],[15,18]],s.light);
-    if (jumping) dots([[7,16],[17,16]],s.light);
+    if (grooming && t % 12 < 7) dots([[16,8],[17,7]],s.light);
 
-    if (state === 'drag' && grabPoint) {
+    if (dragging) {
+        // Preserve the requested playful "trying to get free" look.
+        const kick = t % 6 < 3 ? 0 : 1;
+        dots([[6,16+kick],[7,17+kick],[8,17+kick],
+              [15,17+1-kick],[16,17+1-kick],[17,16+1-kick]],s.body);
+        dots([[6,17+kick],[8,18+kick],[16,18+1-kick],[18,17+1-kick]],s.shade);
+        dots([[7,18+kick],[17,18+1-kick]],s.light);
+        // Annoyed squint, not an aggressive expression.
+        dots([[8,6],[9,7],[15,7],[16,6]],s.detail);
+        pxAt(12,9,s.detail);
+    }
+    if (walking && t % 6 < 3) dots([[8,18],[15,18]],s.light);
+    if (jumping) dots([[6,16],[18,16]],s.light);
+
+    if (dragging && grabPoint) {
         const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
         const gy = Math.max(1, Math.min(GRID_HEIGHT - 2, Math.round(grabPoint.y)));
-        pxAt(gx, gy, s.accent);
-        pxAt(gx, gy - 1, s.light);
+        pxAt(gx,gy,s.accent);
+        pxAt(gx,gy-1,s.light);
     }
     cr.restore();
 }
