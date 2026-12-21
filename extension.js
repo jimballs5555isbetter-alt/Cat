@@ -927,7 +927,8 @@ export default class PixelPawsExtension extends Extension {
         const safeEdgeX = roof
             ? (target.x < (roof.x + roof.right) / 2 ? roof.x + 4 : roof.right - SIZE - 4)
             : target.x;
-        this._climb = { x: target.x, y0: currentY, y1: target.y, finalX: safeEdgeX, centerX, elapsed: 0 };
+        this._climb = { x: target.x, y0: currentY, y1: target.y, finalX: safeEdgeX, centerX, elapsed: 0,
+            duration: Math.max(0.65, Math.min(2.2, Math.abs(target.y - currentY) / 260)) };
         this._fallVelocity = 0;
         this._target = null;
         this._actor.facing = target.x < this._actor.get_position()[0] ? -1 : 1;
@@ -1061,11 +1062,12 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'climb' && this._climb) {
             this._climb.elapsed += dt;
-            const t = Math.min(1, this._climb.elapsed / CLIMB_DURATION);
+            const t = Math.min(1, this._climb.elapsed / this._climb.duration);
             const eased = t * t * (3 - 2 * t);
+            const step = t < 1 ? Math.sin(this._climb.elapsed * 17) * 2.2 : 0;
             this._actor.set_position(
-                this._climb.x,
-                this._climb.y0 + (this._climb.y1 - this._climb.y0) * eased);
+                this._climb.x + Math.sin(this._climb.elapsed * 8) * 1.2,
+                this._climb.y0 + (this._climb.y1 - this._climb.y0) * eased + step);
             if (t >= 1) {
                 this._actor.set_position(this._climb.x, this._climb.y1);
                 const finalX = this._climb.finalX;
