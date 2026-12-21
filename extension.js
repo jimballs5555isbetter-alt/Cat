@@ -285,7 +285,6 @@ const ThoughtBubble = GObject.registerClass(
 class ThoughtBubble extends St.BoxLayout {
     _init() {
         super._init({
-            vertical: false,
             reactive: false,
             visible: false,
             style: 'background-color: rgba(250,250,252,0.97); color: #20212a; border: 1px solid rgba(70,70,85,0.22); border-radius: 16px; padding: 6px 9px; spacing: 6px;'
