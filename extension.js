@@ -620,7 +620,7 @@ class PixelCat extends St.DrawingArea {
             drawCat(
                 cr, width, height, this.state, this.frame,
                 this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '', null, (() => { const [px,py]=global.get_pointer(); const [ax,ay]=this.get_position(); return Math.hypot(px-(ax+SIZE/2),py-(ay+CAT_HEIGHT/2)) < CURSOR_NOTICE_DISTANCE ? (this.extension._loveHearts ?? 0) : 0; })());
-            area.release_context(cr);
+            cr.$dispose();
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
         this.connect('button-release-event', (_a, event) => this._release(event));
@@ -819,7 +819,7 @@ export default class PixelPawsExtension extends Extension {
             cr.moveTo(5, 7); cr.lineTo(35, 7); cr.lineTo(30, 17); cr.lineTo(10, 17); cr.closePath(); cr.fill();
             cr.setSourceRGBA(0.91, 0.69, 0.35, 1);
             cr.arc(13, 9, 2.2, 0, Math.PI * 2); cr.arc(20, 10, 2.2, 0, Math.PI * 2); cr.arc(27, 9, 2.2, 0, Math.PI * 2); cr.fill();
-            area.release_context(cr);
+            cr.$dispose();
         });
         Main.layoutManager.addChrome(this._bowlActor, { affectsStruts: false, trackFullscreen: false });
         this._bowlActor.set_position(this._bowl.x - 20, this._bowl.y - 5);
