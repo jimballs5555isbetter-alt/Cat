@@ -25,13 +25,13 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             title: 'Behaviour', description: 'Animation update target: 30 FPS (best effort).',
         });
         const animations = new Adw.SwitchRow({
-            title: 'Animations', subtitle: 'Idle, blink, walk, jump, land, sleep and wake.',
+            title: 'Animations', subtitle: 'Blink, breathe, sleep, wake, groom, chase, scratch, walk, jump, climb and land.',
             active: settings.get_boolean('animations-enabled'),
         });
         animations.connect('notify::active', () => settings.set_boolean('animations-enabled', animations.active));
         behaviour.add(animations);
         const wander = new Adw.SwitchRow({
-            title: 'Automatic wandering', subtitle: 'Explore estimated window-top perches.',
+            title: 'Automatic wandering', subtitle: 'Find nearby window roofs and move between supported surfaces.',
             active: settings.get_boolean('wander-enabled'),
         });
         wander.connect('notify::active', () => settings.set_boolean('wander-enabled', wander.active));
