@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.pixel-paws" path="/org/gnome/shell/extensions/pixel-paws/">
+    <key name="animal-type" type="s"><default>'cat'</default><summary>Animal category</summary><description>Choose cats, dogs, mushrooms, hamsters or fish.</description></key>
     <key name="skin" type="i"><default>0</default><summary>Selected cat skin</summary><description>Index of the selected pixel cat appearance.</description></key>
     <key name="fatness" type="s"><default>'average'</default><summary>Cat fatness</summary><description>Body shape: skinny, average or fat.</description></key>
     <key name="position-x" type="i"><default>-1</default><summary>Cat horizontal position</summary><description>Saved horizontal position of the cat.</description></key>

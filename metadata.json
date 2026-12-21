@@ -1,8 +1,8 @@
 {
   "uuid": "pixel-paws@jimballs5555isbetter-alt",
   "name": "Pixel Paws",
-  "description": "A desktop pixel cat with window-loving behaviour, physics-based movement, treat interactions and seasonal abilities.",
-  "version": 13,
+  "description": "A desktop pixel companion with cats, dogs, mushrooms, hamsters and fish, window-loving behaviour and physics-based movement.",
+  "version": 14,
   "shell-version": [
     "45",
     "46",

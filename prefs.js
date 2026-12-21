@@ -3,6 +3,10 @@ import Gtk from 'gi://Gtk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","Winter Frost","Christmas Elf","Candy Cane","Snowflake","Gingerbread","Reindeer","Pumpkin Jack","Midnight Witch","Ghost Kitty","Vampire Velvet","Ember Dragon","Frost Dragon","Celestial Dragon","Phoenix","Galaxy Nebula","Royal Gold","Lunar Spirit","Sakura Blossom","Treasure Hoard","Rainbow Prism","Khao Manee","Turkish Van","Lykoi","Korat","Forest Sprite","Bubblegum","Void Kitty","Strawberry Cream","Siberian","Ocicat","Havana Brown","Somali Fox","Snow Bengal","Cinnamon Curl","Lilac Smoke","Copper Abyssinian","Black Smoke","White Tiger","Leopard Snow","Apricot Paws","Blue Cream","Smoke Tuxedo","Silver Tabby","Chocolate Point","Caramel Curl","Piebald","Red Marble","Blue Tabby","Lilac Point","Golden Chinchilla","Black Panther","Marble Bengal","Vanilla Bean","Peach Blossom","Arctic Lynx","Marshmallow","Moss Tiger","Blueberry","Opal","Cocoa Bean","Panda","Dune Sand","Neon Comet","Rose Quartz","Storm Cloud"];
+const SPECIES = ['cat','dogs','mushrooms','hamsters','fish'];
+const SPECIES_LABELS = ['Cats','Dogs','Mushrooms','Hamsters','Fish'];
+const SPECIES_SKINS = {"dogs":["Golden Retriever","Black Labrador","Chocolate Lab","Shiba Inu","Corgi","Dalmatian","Husky","Beagle","Poodle","German Shepherd","Border Collie","Samoyed","Dachshund","Pomeranian","Great Dane","French Bulldog","Australian Shepherd","Boxer","Cocker Spaniel","Blue Heeler"],"mushrooms":["Red Toadstool","Blue Glowcap","Purple Shroom","Honey Mushroom","Forest Mosscap"],"hamsters":["Golden Syrian","Winter White","Roborovski","Campbell Dwarf","Black Bear","Teddy Bear","Cream Syrian","Cinnamon","Sable","Panda Hamster","Pearl Winter White","Dove Grey","Champagne","Rust","Platinum","Lilac","Honey Band","Spotted Syrian","Longhair Cream","Longhair Gold","Blue Dwarf","Mottled Brown","Snowflake","Mocha","Apricot"],"fish":["Clownfish","Blue Tang","Goldfish","Betta Blue","Betta Red","Neon Tetra","Angelfish","Yellow Tang","Moorish Idol","Koi White","Koi Red","Koi Black","Pufferfish","Lionfish","Mandarin Dragonet","Discus","Guppy","Swordtail","Molly","Pearl Gourami","Rainbowfish","Triggerfish","Butterflyfish","Harlequin Rasbora","Cory Catfish","Zebra Danio","Cherry Barb","Electric Eel","Moon Jellyfish","Galaxy Betta"]};
+
 
 export default class PixelPawsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -10,18 +14,27 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: '100 designs: breed-inspired, seasonal, fantasy and rare cats. Choose a body shape below.',
+            description: 'Choose an animal category and its appearance.'
         });
-        const model = Gtk.StringList.new(SKINS);
-        const skin = new Adw.ComboRow({
-            title: 'Cat skin', subtitle: '100 cats: breed, seasonal, fantasy and rare designs', model,
-            selected: settings.get_int('skin'),
-        });
-        skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
+        const animalType = new Adw.ComboRow({ title: 'Animal category', subtitle: 'Choose your desktop companion.', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(settings.get_string('animal-type'))) });
+        appearance.add(animalType);
+        const skin = new Adw.ComboRow({ title: 'Cat skin', subtitle: 'Choose a design.', model: Gtk.StringList.new(SKINS), selected: settings.get_int('skin') });
         appearance.add(skin);
+        const updateSkins = () => {
+            const type = SPECIES[animalType.selected] || 'cat';
+            const choices = type === 'cat' ? SKINS : (SPECIES_SKINS[type] || []);
+            skin.model = Gtk.StringList.new(choices);
+            skin.selected = Math.max(0, Math.min(settings.get_int('skin'), choices.length - 1));
+            settings.set_int('skin', skin.selected);
+            skin.title = type === 'cat' ? 'Cat skin' : 'Animal appearance';
+            skin.subtitle = choices.length + ' designs available';
+        };
+        animalType.connect('notify::selected', () => { const type = SPECIES[animalType.selected] || 'cat'; settings.set_string('animal-type', type); settings.set_int('skin', 0); updateSkins(); });
+        skin.connect('notify::selected', () => settings.set_int('skin', skin.selected));
+        updateSkins();
         const fatnessModel = Gtk.StringList.new(['Skinny', 'Average', 'Fat']);
         const fatness = new Adw.ComboRow({
-            title: 'Fatness level', subtitle: 'Choose your cat’s body shape.', model: fatnessModel,
+            title: 'Cat fatness level', subtitle: 'Only affects cats.', model: fatnessModel,
             selected: ['skinny','average','fat'].indexOf(settings.get_string('fatness')) < 0 ? 1 : ['skinny','average','fat'].indexOf(settings.get_string('fatness')),
         });
         fatness.connect('notify::selected', () => settings.set_string('fatness', ['skinny','average','fat'][fatness.selected] ?? 'average'));

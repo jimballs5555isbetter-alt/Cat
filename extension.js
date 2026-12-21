@@ -164,6 +164,27 @@ function px(cr, x, y, color) {
     cr.fill();
 }
 
+
+const ANIMAL_COLORS = {dogs:['#d99a45','#30343b','#805137','#d58a42','#d99b4d','#eee9df','#9daab9','#b77a43','#d8c5a7','#9a6742','#292d37','#f3eee4','#8c4b2e','#d78b45','#747b87','#b7a08b','#77716d','#a96d42','#9b623e','#778b9a'],mushrooms:['#d94b4b','#4b91d1','#9b68c9','#d9a64c','#6f9b63'],hamsters:['#d99a45','#e5e8ed','#c89a6b','#a98a70','#35343a','#d5a16a','#f0dfbd','#b97845','#73513f','#e8e4dc','#e8e5dd','#96969d','#d9bd98','#b96942','#c6c7ce','#a99ab3','#d5a04b','#d7b28a','#e9d7b8','#d29a52','#8c9cac','#a97855','#f2eee7','#795442','#e1a16e'],fish:['#ef813c','#398dc7','#e6a43f','#4c75d1','#d94e58','#46b9b2','#d7d2c5','#e5c83e','#343c4d','#eee9dc','#d95748','#34343b','#d9bd55','#b96b4b','#e68a42','#d86d69','#6c9bd2','#e0a34e','#343940','#b7a8a0','#6e9bba','#d5bd4e','#e5a84a','#d17b42','#a98c70','#b9c2c9','#c65a5e','#7e9a56','#a8c5e5','#7867c9']};
+function drawOtherAnimal(cr,width,height,state,frame,type,index,facing){
+ cr.save();cr.setOperator(0);cr.paint();cr.setOperator(2);cr.scale(width/GRID,height/GRID_HEIGHT);
+ const palette=ANIMAL_COLORS[type]||ANIMAL_COLORS.dogs;const body=palette[index]||palette[0];
+ const shade='#292633',light='#f5e8d2';const p=(x,y,c)=>px(cr,x,y,c);
+ const rows=(a,x,y,c)=>a.forEach((r,dy)=>{for(let dx=0;dx<r.length;dx++)if(r[dx]==='#')p(x+dx,y+dy,c);});
+ cr.translate(0,state==='walk'?[0,-1,0,1][frame%4]:state==='jump'?-2:0);if(facing<0){cr.translate(GRID,0);cr.scale(-1,1);}
+ if(type==='dogs'){
+ rows(['....##........','...####.......','..######......','.#########....','###########...','###########...','.#########.....','..#######......','...##.##.......','..##...##......'],2,5,shade);
+ rows(['....##........','...####.......','..######......','.#########....','###########...','###########...','.#########.....','..#######......'],2,4,body);rows(['.....##........','....####.......','...######......'],2,4,light);p(15,8,'#211d25');p(19,10,'#211d25');
+ }else if(type==='mushrooms'){
+ rows(['......########....','....############..','..################','##################','...############...'],2,4,shade);rows(['......########....','....############..','..################','##################'],2,3,body);rows(['....##......##....','.......##.........','..##...........##..'],2,4,light);rows(['......######......','......######......','......######......','.....########.....'],2,8,light);
+ }else if(type==='hamsters'){
+ rows(['.....######.......','...##########.....','..############....','.##############...','################..','################..','.##############...','..############....'],2,5,shade);rows(['.....######.......','...##########.....','..############....','.##############...','################..','################..','.##############...','..############....'],2,4,body);p(6,7,light);p(8,8,light);p(15,7,light);p(17,8,light);p(14,10,'#211d25');p(19,11,'#211d25');
+ }else{
+ rows(['.....########.....','..##############..','##################','##################','..##############..','.....########.....'],2,6,shade);rows(['.....########.....','..##############..','##################','##################','..##############..','.....########.....'],2,5,body);rows(['....##............','......##..........','........##........'],3,7,light);p(16,8,'#211d25');p(17,7,light);rows(['....##............','..##..............'],16,11,light);
+ }
+ if(state==='sleep'||state==='sleep-start'){p(15,8,'#211d25');p(16,8,'#211d25');}cr.restore();
+}
+
 function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false, fatness = 'average', snowStage = '') {
     cr.save();
     cr.setOperator(0);
@@ -584,9 +605,9 @@ class PixelCat extends St.DrawingArea {
         this.connect('repaint', area => {
             const cr = area.get_context();
             const [width, height] = area.get_surface_size();
-            drawCat(
-                cr, width, height, this.state, this.frame,
-                this.extension.settings.get_int('skin'), this.facing, this.jumpProgress, this.grabPoint, this.extension._musicPlaying, this.extension.settings.get_string('fatness'), this.extension._snowStage ?? '');
+            const type=this.extension.settings.get_string('animal-type');
+            if(type==='cat') drawCat(cr,width,height,this.state,this.frame,this.extension.settings.get_int('skin'),this.facing,this.jumpProgress,this.grabPoint,this.extension._musicPlaying,this.extension.settings.get_string('fatness'),this.extension._snowStage??'');
+            else drawOtherAnimal(cr,width,height,this.state,this.frame,type,this.extension.settings.get_int('skin'),this.facing);
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
@@ -674,6 +695,7 @@ export default class PixelPawsExtension extends Extension {
         Main.layoutManager.addChrome(this._actor, { affectsStruts: false, trackFullscreen: false });
         this._positionThoughtBubble();
         this._skinChanged = this.settings.connect('changed::skin', () => this._actor?.queue_repaint());
+        this._animalTypeChanged = this.settings.connect('changed::animal-type', () => this._actor?.queue_repaint());
         this._animationChanged = this.settings.connect('changed::animations-enabled', () => {
             if (!this.settings.get_boolean('animations-enabled')) {
                 this._actor.state = 'idle';
@@ -706,6 +728,7 @@ export default class PixelPawsExtension extends Extension {
         if (this._timer) GLib.source_remove(this._timer);
         if (this._musicPoll) GLib.source_remove(this._musicPoll);
         if (this._skinChanged) this.settings.disconnect(this._skinChanged);
+        if (this._animalTypeChanged) this.settings.disconnect(this._animalTypeChanged);
         if (this._animationChanged) this.settings.disconnect(this._animationChanged);
         if (this._windowSignal) global.display.disconnect(this._windowSignal);
         if (this._workspaceSignal) global.workspace_manager.disconnect(this._workspaceSignal);
@@ -767,7 +790,8 @@ export default class PixelPawsExtension extends Extension {
 
     dropTreat() {
         if(!this._actor||this._actor.dragging||['fall','jump','climb'].includes(this._actor.state))return;
-        const skin=SKINS[this.settings.get_int('skin')]??SKINS[0];
+        const animalType=this.settings.get_string('animal-type');
+        const skin=animalType==='cat'?(SKINS[this.settings.get_int('skin')]??SKINS[0]):{name:animalType};
         const treats={'Winter Frost':'snowflake','Christmas Elf':'candy-cane','Candy Cane':'candy-cane','Snowflake':'snowflake','Gingerbread':'gingerbread','Reindeer':'carrot','Pumpkin Jack':'pumpkin','Midnight Witch':'moon-cookie','Ghost Kitty':'spirit-cookie','Vampire Velvet':'berry','Ember Dragon':'ember-crystal','Frost Dragon':'ice-crystal','Celestial Dragon':'star-cookie','Phoenix':'sunberry','Galaxy Nebula':'stardust','Royal Gold':'golden-fish','Lunar Spirit':'moon-cookie','Sakura Blossom':'flower','Treasure Hoard':'golden-fish','Rainbow Prism':'rainbow-candy','Forest Sprite':'berry','Void Kitty':'shadow-cookie','Blueberry':'blueberry','Opal':'opal-drop','Neon Comet':'comet-candy'};
         this._treatType=treats[skin.name]??(skin.rarity==='rare'?'rare-crystal':'fish');
         this._treatUntil=GLib.get_monotonic_time()+2600000;
