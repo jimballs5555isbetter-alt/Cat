@@ -206,36 +206,32 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     }
 
     if (type === 'dogs') {
-        // Front-facing puppy with a full, connected torso and four visible paws.
-        rows([[5,8],[3,10],[2,11],[2,11],[3,10],[4,9]], 0, 2, ink);
-        rows([[6,8],[4,10],[3,11],[3,11],[4,10],[5,9]], 0, 2, body);
-        // Broad shoulders and rounded belly, joined directly to the neck.
-        rows([[7,16],[5,18],[4,19],[3,20],[3,20],[4,19],[5,18],[6,17],[7,16]], 0, 8, ink);
-        rows([[8,15],[6,17],[5,18],[4,19],[4,19],[5,18],[6,17],[7,16]], 0, 8, body);
-        // Chest patch follows the torso rather than floating separately.
-        rows([[10,13],[9,14],[8,15],[8,15],[9,14],[10,13]], 0, 9, cream);
-        // Head and floppy ears.
-        rows([[8,15],[6,17],[5,18],[4,19],[4,19],[5,18],[6,17],[8,15]], 0, 1, ink);
-        rows([[8,15],[7,16],[6,17],[5,18],[5,18],[6,17],[7,16]], 0, 1, body);
-        rows([[5,7],[4,8],[4,8],[5,7],[6,7]], 0, 3, shadow);
-        rows([[16,18],[17,19],[17,19],[16,18],[15,17]], 0, 3, shadow);
-        // Pale blaze and broad muzzle.
-        rows([[10,13],[9,14],[9,14]], 0, 5, cream);
-        rows([[9,14],[8,15],[8,15],[9,14]], 0, 9, cream);
-        pixel(8, 7, ink); pixel(9, 7, white);
-        pixel(15, 7, ink); pixel(16, 7, white);
-        pixel(11, 10, ink); pixel(12, 10, ink); pixel(13, 10, ink);
-        pixel(12, 11, ink); pixel(11, 12, ink); pixel(13, 12, ink);
-        pixel(7, 10, blush); pixel(8, 11, blush);
-        pixel(16, 10, blush); pixel(17, 11, blush);
-        // Four short legs attach to the wider belly.
-        rows([[6,9],[6,9]], 0, 16, ink);
-        rows([[7,8],[7,8]], 0, 16, body);
-        rows([[14,17],[14,17]], 0, 16, ink);
-        rows([[15,16],[15,16]], 0, 16, cream);
-        // Small tail at the rear.
-        rows([[17,19],[18,20],[18,20]], 0, 9, ink);
-        rows([[18,19],[19,20]], 0, 9, body);
+        // Side-profile puppy: long canine body, four attached legs, floppy ear and projecting muzzle.
+        rows([[16,18],[15,19],[14,20],[13,20],[12,19],[11,18]], 0, 8, ink);
+        rows([[16,18],[15,19],[14,20],[13,20],[12,19]], 0, 8, body);
+        // Long torso with a rounded back and belly.
+        rows([[5,16],[3,18],[2,19],[2,19],[3,18],[4,17],[5,16]], 0, 8, ink);
+        rows([[6,15],[4,17],[3,18],[3,18],[4,17],[5,16]], 0, 8, body);
+        // Cream chest patch.
+        rows([[15,17],[14,18],[14,18],[15,17]], 0, 9, cream);
+        // Four legs join the underside of the torso (no floating feet).
+        rows([[4,7],[4,7],[3,7],[3,7]], 0, 13, ink);
+        rows([[5,6],[5,6],[4,6]], 0, 13, body);
+        rows([[13,16],[13,16],[12,16],[12,16]], 0, 13, ink);
+        rows([[14,15],[14,15],[13,15]], 0, 13, body);
+        // Head, floppy ear and short canine muzzle.
+        rows([[16,19],[15,20],[14,21],[14,21],[15,20],[16,19]], 0, 3, ink);
+        rows([[17,18],[16,19],[15,20],[15,20],[16,19]], 0, 3, body);
+        rows([[14,16],[13,17],[13,17],[14,16],[15,16]], 0, 5, shadow);
+        rows([[19,22],[19,23],[20,23]], 0, 8, ink);
+        rows([[19,21],[20,22]], 0, 8, cream);
+        // One eye and a small nose; no horizontal mouth stripe.
+        pixel(18, 7, ink); pixel(19, 7, white);
+        pixel(22, 9, ink);
+        pixel(20, 11, blush);
+        // Small raised tail.
+        rows([[5,7],[4,6],[3,5]], 0, 9, ink);
+        rows([[5,6],[4,5]], 0, 9, body);
     } else if (type === 'mushrooms') {
         // Preserve the existing mushroom silhouette; only refine cap shine, spots and stem shading.
         rows([[8,15],[5,18],[3,20],[2,21],[1,22],[0,23],[0,23],[1,22],[3,20]], 0, 2, ink);
@@ -253,27 +249,28 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         pixel(11, 17, blush); pixel(12, 17, blush);
         pixel(13, 17, blush); pixel(8, 16, blush); pixel(17, 16, blush);
     } else if (type === 'hamsters') {
-        // Compact hamster with a clearly visible plump body below its face.
-        rows([[9,14],[6,17],[4,19],[3,20],[2,21],[2,21],[3,20],[4,19],[5,18],[7,16],[9,14]], 0, 4, ink);
-        rows([[9,14],[7,16],[5,18],[4,19],[3,20],[3,20],[4,19],[5,18],[7,16],[8,15]], 0, 3, body);
-        // Rounded ears.
-        rows([[7,9],[6,10]], 0, 3, shadow);
-        rows([[7,9],[6,10]], 0, 4, blush);
-        rows([[15,17],[14,18]], 0, 3, shadow);
-        rows([[15,17],[14,18]], 0, 4, blush);
-        // Cream face mask and full lower belly.
-        rows([[9,14],[8,15],[8,15],[9,14],[10,13]], 0, 9, cream);
-        rows([[8,15],[7,16],[7,16],[8,15]], 0, 13, cream);
-        // Cheek pouches, eyes and nose.
-        rows([[7,9],[6,10]], 0, 11, cream);
-        rows([[14,16],[13,17]], 0, 11, cream);
-        pixel(8, 9, ink); pixel(9, 9, white);
-        pixel(15, 9, ink); pixel(16, 9, white);
-        pixel(11, 12, ink); pixel(12, 12, blush); pixel(13, 12, blush);
-        pixel(12, 13, ink);
-        // Tiny feet sit beneath the rounded body.
-        rows([[7,9],[15,17]], 0, 18, ink);
-        rows([[8,9],[15,16]], 0, 19, cream);
+        // Small head above a much wider, rounded hamster body.
+        rows([[9,14],[7,16],[6,17],[6,17],[7,16],[9,14]], 0, 4, ink);
+        rows([[9,14],[8,15],[7,16],[7,16],[8,15]], 0, 4, body);
+        // Tiny rounded ears sit on top of the head.
+        rows([[7,9],[6,10]], 0, 3, ink);
+        rows([[7,9]], 0, 4, blush);
+        rows([[14,16],[13,17]], 0, 3, ink);
+        rows([[14,16]], 0, 4, blush);
+        // Broad oval body, joined directly beneath the smaller head.
+        rows([[8,15],[5,18],[3,20],[2,21],[2,21],[2,21],[3,20],[4,19],[5,18],[7,16]], 0, 9, ink);
+        rows([[8,15],[6,17],[4,19],[3,20],[3,20],[3,20],[4,19],[5,18],[6,17]], 0, 9, body);
+        // Cream belly and cheek puffs.
+        rows([[9,14],[7,16],[6,17],[6,17],[7,16]], 0, 13, cream);
+        rows([[7,9],[6,10]], 0, 10, cream);
+        rows([[14,16],[13,17]], 0, 10, cream);
+        // Eyes and tiny nose.
+        pixel(9, 8, ink); pixel(10, 8, white);
+        pixel(15, 8, ink); pixel(16, 8, white);
+        pixel(12, 11, ink); pixel(13, 11, blush);
+        // Feet are attached to the lower edge of the body.
+        rows([[6,9],[15,18]], 0, 17, ink);
+        rows([[7,9],[15,17]], 0, 18, body);
     } else {
         // Side-view fish with a clear tail, body, top/bottom fins and gill.
         rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18],[14,16]], 0, 5, ink);
