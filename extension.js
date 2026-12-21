@@ -197,9 +197,39 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
     };
 
     const walking = state === 'walk' || state === 'chase';
+    const phase = frame % 32;
+    const idleWave = Math.sin(frame * 0.16);
     const bob = walking ? [0, -0.4, -0.8, -0.4][frame % 4] :
-        (state === 'jump' || state === 'fall') ? -1 : 0;
+        (state === 'jump' || state === 'fall') ? -1 :
+        type === 'mushrooms' ? Math.sin(frame * 0.12) * 0.45 :
+        type === 'hamsters' ? Math.sin(frame * 0.18) * 0.28 :
+        type === 'fish' ? Math.sin(frame * 0.22) * 0.7 :
+        Math.sin(frame * 0.13) * 0.18;
+
+    // Each companion has its own idle motion, separate from the cat animation.
     cr.translate(0, bob);
+    if (type === 'dogs') {
+        // Puppy gently leans while its tail wags.
+        cr.translate(12, 0);
+        cr.rotate((walking ? Math.sin(frame * 0.8) : idleWave) * 0.025);
+        cr.translate(-12, 0);
+    } else if (type === 'hamsters') {
+        // Soft breathing / tiny scurrying bounce.
+        const squash = walking ? 1 + Math.sin(frame * 1.2) * 0.035 : 1 + idleWave * 0.012;
+        cr.translate(12, 18);
+        cr.scale(1 / squash, squash);
+        cr.translate(-12, -18);
+    } else if (type === 'mushrooms') {
+        // A slow, playful cap sway.
+        cr.translate(12, 12);
+        cr.rotate(Math.sin(frame * 0.11) * 0.035);
+        cr.translate(-12, -12);
+    } else if (type === 'fish') {
+        // Fish gently swims with a side-to-side body sway.
+        cr.translate(12, 10);
+        cr.rotate(Math.sin(frame * 0.2) * (walking ? 0.09 : 0.045));
+        cr.translate(-12, -10);
+    }
     if (facing < 0) {
         cr.translate(GRID, 0);
         cr.scale(-1, 1);
@@ -298,6 +328,37 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         rows([[12,13],[12,13],[12,13]], 0, 7, shadow);
         pixel(10, 7, cream); pixel(10, 8, cream);
         pixel(7, 7, cream); pixel(8, 8, cream);
+    }
+
+    // Small character-specific details make the motion readable at pixel scale.
+    if (type === 'dogs') {
+        const wag = Math.sin(frame * 0.75);
+        pixel(20, 12 + (wag > 0.25 ? -1 : wag < -0.25 ? 1 : 0), ink);
+        pixel(21, 12 + (wag > 0.25 ? -1 : wag < -0.25 ? 1 : 0), body);
+        if (phase % 32 < 3) { pixel(11, 10, blush); pixel(13, 10, blush); }
+    } else if (type === 'hamsters') {
+        // Nose twitch and whiskers; little feet flick faster while walking.
+        if (phase % 16 < 4) { pixel(11, 11, blush); pixel(14, 11, blush); }
+        if (walking && phase % 4 < 2) {
+            pixel(7, 19, ink); pixel(17, 19, ink);
+        }
+    } else if (type === 'mushrooms') {
+        // Tiny spores drift up beside the cap in short, repeating bursts.
+        if (phase % 32 < 10) {
+            const rise = Math.floor((phase % 32) / 4);
+            pixel(2, 5 - rise, cream);
+            pixel(21, 7 - rise, white);
+        }
+        if (phase % 48 < 3) { pixel(6, 6, white); pixel(18, 6, white); }
+    } else if (type === 'fish') {
+        // Tail-tip flicks and bubbles appear as the fish swims.
+        const flick = Math.sin(frame * 0.7) > 0 ? 1 : 0;
+        pixel(2, 9 + flick, ink); pixel(3, 8 + flick, shadow);
+        if (phase % 28 < 12) {
+            const rise = Math.floor((phase % 28) / 4);
+            pixel(22, 8 - rise, white);
+            if (phase % 28 < 6) pixel(20, 11 - rise, cream);
+        }
     }
 
     if (state === 'sleep' || state === 'sleep-start') {
