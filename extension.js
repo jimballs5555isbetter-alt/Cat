@@ -312,10 +312,14 @@ class ThoughtBubble extends St.DrawingArea {
             const [w,h] = area.get_surface_size();
             cr.save();
             cr.scale(w/54,h/43);
-            cr.setSourceRGBA(0.98,0.98,1,0.97);
-            cr.arc(27,17,15,Math.PI,Math.PI*2); cr.arc(27,17,15,-Math.PI/2,Math.PI/2);
+            cr.setSourceRGBA(0.98,0.98,1,0.98);
+            cr.moveTo(15,5); cr.lineTo(39,5);
+            cr.arc(39,13,8,-Math.PI/2,0);
+            cr.lineTo(47,21); cr.arc(39,21,8,0,Math.PI/2);
+            cr.lineTo(15,29); cr.arc(15,21,8,Math.PI/2,Math.PI);
+            cr.lineTo(7,13); cr.arc(15,13,8,Math.PI,Math.PI*1.5);
             cr.closePath(); cr.fill();
-            cr.arc(18,30,3,0,Math.PI*2); cr.arc(12,35,2,0,Math.PI*2); cr.fill();
+            cr.arc(18,32,3,0,Math.PI*2); cr.arc(12,38,2,0,Math.PI*2); cr.fill();
             // Compact six-loop OpenAI-inspired knot mark.
             cr.setSourceRGBA(0.10,0.12,0.16,1);
             cr.setLineWidth(1.65); cr.setLineCap(1); cr.setLineJoin(1);
