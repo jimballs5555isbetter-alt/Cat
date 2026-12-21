@@ -67,6 +67,14 @@ const SKINS = [
     { name: 'Sakura Blossom', body: '#e8a7bd', shade: '#a95d7b', light: '#fff0f4', accent: '#f4c7d9', detail: '#67344f', fur:'silky', pattern:'petals', build:'slim', tail:'plume', ears:'normal', rarity:'event' },
     { name: 'Treasure Hoard', body: '#b88935', shade: '#6d4b20', light: '#ffe9a6', accent: '#67b59a', detail: '#3f2b16', fur:'dense', pattern:'coins', build:'cobby', tail:'thick', ears:'tufted', rarity:'rare' },
     { name: 'Rainbow Prism', body: '#9c86d5', shade: '#5e4b9a', light: '#ffffff', accent: '#f2a7cf', detail: '#382c69', fur:'soft', pattern:'rainbow', build:'athletic', tail:'plume', ears:'large', rarity:'event' },
+    { name: 'Cream Tabby', body: '#e8c99d', shade: '#a9825c', light: '#fff0d2', accent: '#d99aaa', detail: '#604632', fur:'short', pattern:'mackerel', build:'normal', tail:'long', ears:'normal' },
+    { name: 'Blue Point', body: '#e9e1d5', shade: '#756c82', light: '#fffaf0', accent: '#d99aaa', detail: '#4a4659', fur:'silky', pattern:'points', build:'slim', tail:'long', ears:'large' },
+    { name: 'Silver Cloud', body: '#c5cbd4', shade: '#7e899a', light: '#ffffff', accent: '#d7a0b7', detail: '#4b5565', fur:'plush', pattern:'smoke', build:'round', tail:'plume', ears:'small' },
+    { name: 'Calico Queen', body: '#f0e6d7', shade: '#a85e3e', light: '#fff9ed', accent: '#d88ca8', detail: '#332b2b', fur:'short', pattern:'calico', build:'cobby', tail:'plume', ears:'normal' },
+    { name: 'Forest Sprite', body: '#759b70', shade: '#3c654b', light: '#d8edb8', accent: '#e6a7bc', detail: '#294534', fur:'soft', pattern:'petals', build:'slim', tail:'wispy', ears:'tufted' },
+    { name: 'Bubblegum', body: '#ed9fbe', shade: '#a95c89', light: '#ffe9f2', accent: '#9fe8e3', detail: '#69395c', fur:'plush', pattern:'rainbow', build:'round', tail:'plume', ears:'large' },
+    { name: 'Void Kitty', body: '#242333', shade: '#10101a', light: '#b9b5df', accent: '#8c7be8', detail: '#080812', fur:'sleek', pattern:'stars', build:'sleek', tail:'long', ears:'pointed' },
+    { name: 'Strawberry Cream', body: '#f1c7c0', shade: '#b8797e', light: '#fff0e6', accent: '#dc7185', detail: '#70434a', fur:'silky', pattern:'spots', build:'normal', tail:'plume', ears:'normal' },
 ];
 const SIZE = 120;
 const CAT_HEIGHT = 96;
@@ -82,6 +90,10 @@ const CLIMB_DURATION = 0.95;
 const CURSOR_NOTICE_DISTANCE = 230;
 const CURSOR_SCRATCH_DISTANCE = 92;
 const MUSIC_POLL_MS = 4000;
+
+function actorVisible(actor) {
+    try { return actor.visible && actor.get_paint_visibility(); } catch (e) { return !!actor.visible; }
+}
 
 function px(cr, x, y, color) {
     cr.setSourceRGBA(
@@ -101,7 +113,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
 
     const s = SKINS[skinIndex] ?? SKINS[0];
     const t = frame;
-    const sleeping = state === 'sleep';
+    const sleeping = state === 'sleep' || state === 'sleep-start';
     const dragging = state === 'drag';
     const jumping = state === 'jump' || state === 'fall';
     const grooming = state === 'groom';
@@ -128,10 +140,14 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
 
     if (sleeping) {
+        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
+        cr.translate(0, (1 - settle) * -5);
+        cr.scale(1, 0.82 + 0.18 * settle);
         // A proper low, curled sleeping cat: tucked head, rounded back,
         // closed eyes and a tail wrapped around the paws.
         const breath = Math.round(Math.sin(t * 0.12) * 0.35);
-        const tail = [[17,15],[19,15],[20,14],[21,13],[21,11],[20,10],[19,10],[18,11],[18,12]];
+        const twitch = (t % 180 >= 174 && t % 180 <= 178) ? 1 : 0;
+        const tail = [[17,15],[19,15],[20,14],[21,13],[21,11-twitch],[20,10-twitch],[19,10],[18,11],[18,12]];
         tail.forEach(([x,y],i) => {
             pxAt(x,y,ink);
             pxAt(x,y-1,i%3===0?s.shade:s.body);
@@ -181,6 +197,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[5,6],[6,6],[13,6],[14,6]],s.accent);
         // Relaxed closed eyes, tiny nose and short muzzle.
         dots([[6,10],[7,10],[12,10],[13,10]],ink);
+        if (t % 240 >= 232 && t % 240 <= 236) dots([[5,5],[14,5]],s.light);
         pxAt(10,11,s.accent);
         dots([[9,12],[10,12],[11,12]],s.light);
 
@@ -202,6 +219,12 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         if (s.rarity === 'rare') dots([[9,8],[10,7],[11,8]],s.accent);
         cr.restore();
         return;
+    }
+
+    if (state === 'wake') {
+        const rise = Math.min(1, t / 18);
+        cr.translate(0, (1 - rise) * 7);
+        cr.scale(1, 0.82 + 0.18 * rise);
     }
 
     // Tail is clearly separate from the haunches, with a cat-like upright curl.
@@ -391,6 +414,43 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[3,7],[5,5],[8,4],[16,5],[19,7],[21,9],[6,12],[18,13]],'#eaf5ff');
     }
 
+
+    if (state === 'special') {
+        const event=s.event;
+        if (event==='fire'||event==='flame-dance') {
+            dots([[18,8],[19,8],[20,7],[21,7],[22,6]],'#ff8b35');
+            dots([[20,8],[21,7],[22,7]],'#ffd65a');
+            if(t%8<4)dots([[21,5],[22,4],[23,5]],'#ffcf62');
+        } else if(event==='ice-breath'||event==='snow-puff') {
+            dots([[18,7],[19,7],[20,6],[21,6],[22,7],[23,7]],'#d9f8ff');
+            dots([[20,5],[22,5],[23,8]],'#ffffff');
+        } else if(event==='mouse'||event==='berry-pounce'||event==='cookie') {
+            const mx=2+Math.round((t%48)/6);
+            dots([[mx,17],[mx+1,16],[mx+2,17],[mx+3,16]],event==='cookie'?'#d8a35f':'#a99aa9');
+            dots([[mx+3,15]],'#f4c2cf');
+        } else if(event==='bat') {
+            dots([[3,4],[4,3],[5,4],[6,3],[7,4],[5,5],[18,3],[19,2],[20,3],[21,2],[22,3],[20,4]],'#51415f');
+        } else if(['starlight','orbit','moonbeam'].includes(event)) {
+            const ox=11+Math.round(Math.sin(t*0.18)*8), oy=3+Math.round(Math.cos(t*0.18)*2);
+            dots([[ox,oy],[ox+1,oy],[ox,oy+1]],'#fff0a8'); dots([[4,8],[20,11]],'#d9d4ff');
+        } else if(event==='coin-flip') {
+            const cy=3+Math.round(Math.abs(Math.sin(t*0.2))*4);
+            dots([[20,cy],[21,cy],[20,cy+1],[21,cy+1]],'#ffd75e');
+        } else if(['petal-dance','flower','leaf-spin'].includes(event)) {
+            dots([[2,6],[4,9],[20,5],[22,9],[3,13],[19,13]],event==='leaf-spin'?'#a8d78b':'#f4b9d0');
+        } else if(event==='bubble') {
+            dots([[3,5],[4,5],[3,6],[4,6],[20,3],[21,3],[20,4],[21,4]],'#a9e8f4');
+        } else if(event==='shadow-blink') {
+            dots([[5,3],[6,2],[7,3],[17,3],[18,2],[19,3]],'#aaa4d8');
+        } else if(event==='hoof-dance') {
+            dots([[5,18],[6,17],[7,18],[17,18],[18,17],[19,18]],'#e6c39b');
+        } else {
+            const ex=3+Math.round(Math.abs(Math.sin(t*0.2))*17), ey=4+(t%12<6?0:2);
+            const color=event==='heart'?'#f29ab7':event==='fish'?'#9ed9e8':event==='yarn'?'#e5a1ce':'#fff0a8';
+            dots([[ex,ey],[ex+1,ey],[ex,ey+1]],color);
+        }
+    }
+
     if (dragging && grabPoint) {
         const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
         const gy = Math.max(1, Math.min(GRID_HEIGHT - 2, Math.round(grabPoint.y)));
@@ -481,7 +541,7 @@ class PixelCat extends St.DrawingArea {
         const [ax, ay] = this.get_transformed_position();
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
         this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
-        if (this.state === 'sleep') this.extension._sleepUntil = 0;
+        if (this.state === 'sleep' || this.state === 'sleep-start') this.extension._sleepUntil = 0;
         this.dragging = true;
         this.dragTargetX = ax;
         this.dragTargetY = ay;
@@ -554,6 +614,18 @@ export default class PixelPawsExtension extends Extension {
         });
         this._windowSignal = global.display.connect('restacked', () => this._refreshRoofs());
         this._workspaceSignal = global.workspace_manager.connect('active-workspace-changed', () => this._refreshRoofs());
+        this._overviewSignal = Main.overview.connect('showing', () => {
+            if (this._overviewCheck) GLib.source_remove(this._overviewCheck);
+            this._overviewCheck = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 220, () => {
+                this._overviewCheck = 0;
+                if (!this._actor || this._actor.dragging) return GLib.SOURCE_REMOVE;
+                const [x,y]=this._actor.get_position();
+                const monitor=Main.layoutManager.findMonitorForActor(this._actor)??Main.layoutManager.primaryMonitor;
+                const support=this._findSupport(x,y,monitor);
+                if(!support||!support.window)this._startFall();
+                return GLib.SOURCE_REMOVE;
+            });
+        });
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TICK_MS, () => {
             this._tick();
             return GLib.SOURCE_CONTINUE;
@@ -567,6 +639,8 @@ export default class PixelPawsExtension extends Extension {
         if (this._animationChanged) this.settings.disconnect(this._animationChanged);
         if (this._windowSignal) global.display.disconnect(this._windowSignal);
         if (this._workspaceSignal) global.workspace_manager.disconnect(this._workspaceSignal);
+        if (this._overviewSignal) Main.overview.disconnect(this._overviewSignal);
+        if (this._overviewCheck) GLib.source_remove(this._overviewCheck);
         if (this._thoughtBubble) {
             Main.layoutManager.removeChrome(this._thoughtBubble);
             this._thoughtBubble.destroy();
@@ -647,17 +721,28 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _visibleWindows() {
-        const ws = global.workspace_manager.get_active_workspace();
-        return global.display.get_tab_list(Meta.TabList.NORMAL_ALL, ws)
-            .filter(w => !w.minimized && w.get_compositor_private())
-            .map(w => {
-                const r = w.get_frame_rect();
-                return { x: r.x, y: r.y, right: r.x + r.width, bottom: r.y + r.height,
-                    width: r.width, height: r.height };
-            })
-            .filter(r => r.width >= 180 && r.height >= 100);
+        const ws=global.workspace_manager.get_active_workspace();
+        const actors=global.get_window_actors();
+        const stack=actors.map((actor,index)=>({window:actor.meta_window,actor,index}))
+            .filter(item=>item.window&&!item.window.minimized&&item.window.get_workspace()===ws&&actorVisible(item.actor));
+        const rects=stack.map(item=>{const r=item.window.get_frame_rect();return{x:r.x,y:r.y,right:r.x+r.width,bottom:r.y+r.height,width:r.width,height:r.height,index:item.index};})
+            .filter(r=>r.width>=180&&r.height>=100);
+        const visible=[];
+        for(const r of rects){
+            let spans=[[r.x,r.right]];
+            for(const top of rects){
+                if(top.index<=r.index||top.y>r.y+3||top.bottom<=r.y+2)continue;
+                const next=[];
+                for(const [left,right] of spans){
+                    if(top.right<=left||top.x>=right)next.push([left,right]);
+                    else{if(top.x>left)next.push([left,Math.min(top.x,right)]);if(top.right<right)next.push([Math.max(top.right,left),right]);}
+                }
+                spans=next;if(!spans.length)break;
+            }
+            for(const [left,right] of spans)if(right-left>=SIZE*0.8)visible.push({x:left,y:r.y,right,bottom:r.bottom,width:right-left,height:r.height});
+        }
+        return visible;
     }
-
     _platforms(monitor) {
         const windows = this._visibleWindows()
             .filter(r => r.right > monitor.x && r.x < monitor.x + monitor.width &&
@@ -765,6 +850,7 @@ export default class PixelPawsExtension extends Extension {
         }
 
         const idleFor = (now - this._lastAction) / 1000000;
+        if(this._actor.state==='special'&&now>=(this._specialUntil??0)){this._actor.state='idle';this._actor.frame=0;this._lastAction=now;}
         const skinIndex = this.settings.get_int('skin');
         const winterCat = skinIndex >= 35 && skinIndex <= 40;
         if (this._snowStage && now >= this._snowEventUntil) this._snowStage = '';
@@ -897,6 +983,10 @@ export default class PixelPawsExtension extends Extension {
             if (this._actor.frame >= 18) this.beginIdle();
         } else if (this._actor.state === 'groom') {
             if (this._actor.frame >= 48) this.beginIdle();
+        } else if (this._actor.state === 'special') {
+            if (this._actor.frame >= 60) this.beginIdle();
+        } else if (this._actor.state === 'sleep-start') {
+            if(this._actor.frame>=24){this._actor.state='sleep';this._actor.frame=0;}
         } else if (this._actor.state === 'sleep') {
             if (!this._findSupport(x, y, monitor)) {
                 this._actor.state = 'fall';
@@ -933,13 +1023,17 @@ export default class PixelPawsExtension extends Extension {
             if (!this._findSupport(x, y, monitor)) {
                 this._startFall();
             } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
+                const climb=this._findClimbableSide(x,y,monitor);
+                if(climb&&Math.random()<0.22){this._startClimb(climb,y);}
+                else if(Math.random()<0.16){this._actor.state='special';this._actor.frame=0;this._specialUntil=now+2000000;this._lastAction=now;}
+                else {
                 const idleChoice = Math.random();
                 if (idleChoice < 0.18) {
                     this._actor.state = 'groom';
                     this._actor.frame = 0;
                     this._lastAction = now;
                 } else if (idleChoice < 0.38) {
-                    this._actor.state = 'sleep';
+                    this._actor.state = 'sleep-start';
                     this._actor.frame = 0;
                     this._lastAction = now;
                     this._sleepUntil = now + Math.round((60 + Math.random() * 240) * 1000000);
@@ -964,6 +1058,7 @@ export default class PixelPawsExtension extends Extension {
                             this._actor.frame = 0;
                         }
                     }
+                }
                 }
             }
         }
