@@ -3,8 +3,9 @@
 A small pixel-art cat GNOME Shell extension.
 
 ## Included
-- 100 skins: 35 breed-inspired cats plus exactly 20 seasonal and rare designs, including winter, Christmas, Halloween, dragon, phoenix, celestial, and galaxy themes. Event and rare skins are included in the picker; they are not currently time-locked.
-- Refined pixel-art animation: breathing, blinking, sleeping, waking, grooming, curious reactions, cursor chase, playful scratching, a six-phase alternating-leg walk cycle, jump, climb, fall, landing and direct pointer-locked dragging with a saved grab offset.
+- 101 skins: 35 breed-inspired cats plus exactly 20 seasonal and rare designs, including winter, Christmas, Halloween, dragon, phoenix, celestial, and galaxy themes. Event and rare skins are included in the picker; they are not currently time-locked.
+- Pixel-art animation set: idle breathing and blinking, a new full-body stretch with alternating extended paws, sleeping, waking, grooming, curious reactions, cursor chase, playful scratching, a six-phase alternating-leg walk cycle, jump, climb, fall, landing and direct pointer-locked dragging with a saved grab offset.
+- New Pixel Grey Tabby skin with a cool grey coat, darker mackerel stripes and pale highlights, inspired by classic 8-bit cat art.
 - Separate 30 Hz movement/physics updates and 12.5 FPS pixel-sprite animation updates. Sprite repainting is paced independently to avoid redrawing the full pixel cat on every physics tick; actual delivery still depends on GNOME Shell scheduling.
 - Continuously re-checks visible window frames for approximate roof platforms; selects the nearest known perch and uses a parabolic jump between vertically displaced surfaces.
 - Left-drag to reposition with direct pointer tracking. Right-click to drop a food bowl; the cat crawls over, eats, removes the bowl when finished, and gains affection. Up to five affection hearts appear around the cat when the cursor comes close.
