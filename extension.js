@@ -115,13 +115,13 @@ const SKINS = [
 ];
 
 const CAT_EVENTS = [
-'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'mouse','bat','snow-puff','flower','sparkle','stretch','fish','heart',
 'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
 'paw-tap','stretch','pounce','yarn','leaf-spin','bubble','shadow-blink','berry-pounce',
-'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'mouse','bat','snow-puff','flower','sparkle','stretch','fish','heart',
 'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
 'paw-tap','stretch','pounce','yarn','leaf-spin','bubble','shadow-blink','berry-pounce',
-'mouse','bat','snow-puff','flower','sparkle','tail-chase','fish','heart',
+'mouse','bat','snow-puff','flower','sparkle','stretch','fish','heart',
 'fire','ice-breath','starlight','flame-dance','orbit','coin-flip','moonbeam',
 'paw-tap','stretch','pounce'
 ];
@@ -887,13 +887,23 @@ export default class PixelPawsExtension extends Extension {
         this._actor.state = 'fall';
         this._actor.frame = 0;
     }
-    _chooseDestination(x, y, monitor) {
-        // Choose the nearest known roof/floor, not a random perch. This keeps
-        // wandering predictable and reduces long, surprising drops.
+    _chooseDestination(x, y, monitor, preferWindows = true) {
+        // Prefer window roofs as destinations so the cat naturally climbs up
+        // to its favourite sleeping spots.
+        const platforms = this._platforms(monitor);
         const choices = this._perches(monitor)
             .filter(p => Math.abs(p.x - x) + Math.abs(p.y - y) > 110)
-            .sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) -
-                (Math.abs(b.x - x) + Math.abs(b.y - y)));
+            .map(p => {
+                const center = p.x + SIZE / 2;
+                const platform = platforms.find(q => center >= q.x + 2 &&
+                    center <= q.right - 2 && Math.abs(p.y + FOOT_OFFSET - q.top) <= 7);
+                const distance = Math.abs(p.x - x) + Math.abs(p.y - y);
+                return { ...p, window: !!platform?.window, score: distance };
+            });
+        if (preferWindows && choices.some(p => p.window))
+            choices.sort((a, b) => (a.window === b.window ? a.score - b.score : a.window ? -1 : 1));
+        else
+            choices.sort((a, b) => a.score - b.score);
         return choices[0] ?? null;
     }
 
@@ -940,7 +950,7 @@ export default class PixelPawsExtension extends Extension {
             this._lastSnowCheck = now;
             const canSnow = winterCat && !this._snowStage && !this._actor.dragging &&
                 ['idle','walk','scratch','groom'].includes(this._actor.state);
-            if (canSnow && Math.random() < 0.10) {
+            if (canSnow && Math.random() < 0.20) {
                 this._snowStage = 'cloud';
                 this._snowEventStart = now;
                 this._snowEventUntil = now + 3400000;
@@ -1107,43 +1117,58 @@ export default class PixelPawsExtension extends Extension {
             // the cat suspended in mid-air.
             if (!this._findSupport(x, y, monitor)) {
                 this._startFall();
-            } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
-                const climb=this._findClimbableSide(x,y,monitor);
-                if(climb&&Math.random()<0.22){this._startClimb(climb,y);}
-                else if(Math.random()<0.16){this._actor.state='special';this._actor.frame=0;this._specialUntil=now+2000000;this._lastAction=now;}
-                else {
-                const idleChoice = Math.random();
-                if (idleChoice < 0.18) {
-                    this._actor.state = 'groom';
-                    this._actor.frame = 0;
+            } else {
+                const hour = new Date().getHours();
+                const lateNight = hour >= 22 || hour < 6;
+                const evening = hour >= 20 && hour < 22;
+                const sleepyMood = lateNight ? 0.78 : evening ? 0.48 : 0.24;
+                const activeMood = lateNight ? 0.35 : evening ? 0.75 : 1.0;
+                const currentPlatform = this._findSupport(x, y, monitor);
+                const onWindow = !!currentPlatform?.window;
+                const climb = this._findClimbableSide(x, y, monitor);
+
+                // Climbing is a normal part of exploring, not an occasional event.
+                if (climb && Math.random() < (lateNight ? 0.38 : 0.62)) {
+                    this._startClimb(climb, y);
                     this._lastAction = now;
-                } else if (idleChoice < 0.38) {
+                } else if (this._musicPlaying && Math.random() < 0.34) {
+                    const target = this._chooseDestination(x, y, monitor, false);
+                    if (target) {
+                        this._startJump(target);
+                        this._lastAction = now;
+                    }
+                } else if (Math.random() < 0.28) {
+                    this._actor.state = 'special';
+                    this._actor.frame = 0;
+                    this._specialUntil = now + 2400000;
+                    this._lastAction = now;
+                } else if (Math.random() < sleepyMood && onWindow) {
                     this._actor.state = 'sleep-start';
                     this._actor.frame = 0;
                     this._lastAction = now;
-                    this._sleepUntil = now + Math.round((60 + Math.random() * 240) * 1000000);
-                } else {
-                    const target = this._chooseDestination(x, y, monitor);
+                    this._sleepUntil = now + Math.round((lateNight ? 180 : 90 + Math.random() * 150) * 1000000);
+                } else if (!onWindow && Math.random() < 0.72) {
+                    // If not already on a window roof, seek one instead of settling
+                    // down on the desktop floor.
+                    const target = this._chooseDestination(x, y, monitor, true);
                     if (target) {
+                        this._target = target;
+                        this._actor.state = 'walk';
+                        this._actor.frame = 0;
                         this._lastAction = now;
-                        const currentPlatform = this._findSupport(x, y, monitor);
-                        const targetCenter = target.x + SIZE / 2;
-                        const targetPlatform = platforms.find(p =>
-                            targetCenter >= p.x + 2 && targetCenter <= p.right - 2 &&
-                            Math.abs(target.y + FOOT_OFFSET - p.top) <= 7);
-                        const samePlatform = currentPlatform && targetPlatform &&
-                            currentPlatform.x === targetPlatform.x &&
-                            currentPlatform.right === targetPlatform.right &&
-                            currentPlatform.top === targetPlatform.top;
-                        if (!samePlatform) {
-                            this._startJump(target);
-                        } else {
-                            this._target = target;
-                            this._actor.state = 'walk';
-                            this._actor.frame = 0;
-                        }
                     }
-                }
+                } else if (Math.random() < 0.18 * activeMood) {
+                    this._actor.state = 'groom';
+                    this._actor.frame = 0;
+                    this._lastAction = now;
+                } else {
+                    const target = this._chooseDestination(x, y, monitor, true);
+                    if (target) {
+                        this._target = target;
+                        this._actor.state = 'walk';
+                        this._actor.frame = 0;
+                        this._lastAction = now;
+                    }
                 }
             }
         }
