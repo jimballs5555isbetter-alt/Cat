@@ -2,8 +2,16 @@
   "uuid": "pixel-paws@jimballs5555isbetter-alt",
   "name": "Pixel Paws",
   "description": "A tiny animated pixel cat with ten skins that explores your GNOME desktop.",
-  "version": 4,
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 5,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
   "settings-schema": "org.gnome.shell.extensions.pixel-paws",
   "url": "https://github.com/jimballs5555isbetter-alt/Cat"
 }
