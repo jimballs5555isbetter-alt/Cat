@@ -898,7 +898,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     }
     const blanketCats=['Winter Frost','Christmas Elf','Candy Cane','Snowflake','Gingerbread','Reindeer','Highland Lynx','Arctic Lynx','Norwegian Forest','Siberian','Maine Coon','Persian Smoke','Mochi Ragdoll','Chinchilla Silver'];
     if(sleeping&&blanketCats.includes(SKINS[skinIndex]?.name)){
-        const drop=Math.min(12,Math.max(0,Math.round(frame*0.7))),by=5-drop;
+        const drop=state==='sleep-start'?Math.min(12,Math.max(0,Math.round(frame*0.7))):12,by=5-drop;
         shape(['..################..','.##################.','####################','####################','.##################.','..################..'],1,by,'#b8c9df');
         shape(['..##.............##.','.##...............##','##.................#'],1,by,'#e7f0ff');
         dots([[4,by+2],[5,by+2],[6,by+2],[17,by+3],[18,by+3],[19,by+3]],'#ffffff');
@@ -1890,6 +1890,7 @@ export default class PixelPawsExtension extends Extension {
         }
         if (!this._actor) return GLib.SOURCE_REMOVE;
         this._actor.frame++;
+        if (this._actor.state === 'pet' && this._actor.frame >= 36) { this._actor.state = 'idle'; this._actor.frame = 0; }
         const now = GLib.get_monotonic_time();
         const dt=Math.max(0.008,Math.min(0.055,this._lastPhysicsTick?(now-this._lastPhysicsTick)/1000000:TICK_MS/1000));
         this._lastPhysicsTick=now;
@@ -2224,7 +2225,7 @@ export default class PixelPawsExtension extends Extension {
                 const idleChoice = Math.random();
                 const sleepy=this.settings.get_int('sleepy-level')/100;
                 const playful=this.settings.get_int('playful-level')/100;
-                if (idleChoice < 0.10+playful*0.16) {
+                if (idleChoice < 0.18) {
                     this._actor.state = 'groom';
                     this._actor.frame = 0;
                     this._lastAction = now;
