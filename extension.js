@@ -752,6 +752,16 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         dots([[8,6],[9,6],[15,6],[16,6]],ink);
         pxAt(12,8,s.accent);
     }
+    if (state === 'play') {
+        const paw = t % 8 < 4 ? 0 : 1;
+        dots([[5,15-paw],[6,14-paw],[7,15-paw],[18,15-paw],[19,14-paw],[20,15-paw]],s.light);
+        if (t % 12 < 6) dots([[10,4],[12,3],[14,4]],s.accent);
+    } else if (state === 'spar') {
+        const paw = t % 6 < 3 ? 0 : 1;
+        dots([[5,12-paw],[6,11-paw],[7,12-paw],[18,12-paw],[19,11-paw],[20,12-paw]],s.body);
+        dots([[8,3],[9,2],[10,3],[14,3],[15,2],[16,3]],s.light);
+        if (t % 8 < 4) dots([[11,5],[12,4],[13,5]],'#ffe17a');
+    }
 
     // Separate little front toes and rear feet make the paws read as cat paws.
     dots([[8,17],[9,17],[10,17],[14,17],[15,17],[16,17]],s.light);
@@ -1396,11 +1406,24 @@ export default class PixelPawsExtension extends Extension {
     _tick() {
         // Give each equipped companion its own lightweight behaviour loop.
         const petNow = GLib.get_monotonic_time();
+        this._updateCatSocial(petNow);
         const companionMonitor = Main.layoutManager.primaryMonitor;
         for (const pet of this._extraPets ?? []) {
             // Keep the grab animation moving even while the pointer is holding the pet.
             pet.frame++;
             if (!pet.dragging) {
+                if (!this.settings.get_boolean('animations-enabled')) {
+                    pet.state = 'idle'; pet.frame = 0;
+                    pet._petTargetX = null; pet._petJump = null; pet._petClimb = null;
+                    this._updateExtraPetBubble(pet);
+                    pet.queue_repaint();
+                    continue;
+                }
+                if (['play', 'spar'].includes(pet.state)) {
+                    this._updateExtraPetBubble(pet);
+                    pet.queue_repaint();
+                    continue;
+                }
                 let [px, py] = pet.get_position();
 
                 // Equipped fish use the same free-swimming physics as the main fish.
@@ -1509,6 +1532,17 @@ export default class PixelPawsExtension extends Extension {
                         pet._petNextAction = petNow + 900000;
                     }
                     pet.set_position(Math.round(px), Math.round(py));
+                } else if (pet.state === 'climb' && pet._petClimb) {
+                    pet._petClimb.elapsed += TICK_MS / 1000;
+                    const t = Math.min(1, pet._petClimb.elapsed / CLIMB_DURATION);
+                    const eased = t * t * (3 - 2 * t);
+                    py = pet._petClimb.y0 + (pet._petClimb.y1 - pet._petClimb.y0) * eased;
+                    px = pet._petClimb.x;
+                    pet.set_position(Math.round(px), Math.round(py));
+                    if (t >= 1) {
+                        pet._petClimb = null; pet.state = 'land'; pet.frame = 0;
+                        pet._petNextAction = petNow + 800000;
+                    }
                 } else if (pet.state === 'fall') {
                     pet._petFallVelocity = Math.min(420, (pet._petFallVelocity ?? 0) + 820 * TICK_MS / 1000);
                     py += pet._petFallVelocity * TICK_MS / 1000;
@@ -1604,6 +1638,24 @@ export default class PixelPawsExtension extends Extension {
                         pet.state = 'sleep-start'; pet.frame = 0;
                         pet._petTargetX = null; pet._petJump = null;
                     } else if (pet.state === 'idle' && petNow >= (pet._petNextAction ?? 0) && !pet.hovered) {
+                        if (Math.random() < 0.16) {
+                            pet.state = 'groom'; pet.frame = 0;
+                            pet._petNextAction = petNow + 1600000;
+                            continue;
+                        }
+                        if (!this.settings.get_boolean('wander-enabled')) {
+                            pet._petNextAction = petNow + 1200000;
+                            continue;
+                        }
+                        const climbSide = this._findClimbableSide(px, py, monitor);
+                        if (climbSide && Math.random() < 0.18) {
+                            pet._petClimb = { x: climbSide.x, y0: py, y1: climbSide.y, elapsed: 0 };
+                            pet._petFallVelocity = 0; pet.state = 'climb'; pet.frame = 0;
+                            pet._petNextAction = petNow + 1800000;
+                            pet.set_position(Math.round(climbSide.x), Math.round(py));
+                            this._updateExtraPetBubble(pet); pet.queue_repaint();
+                            continue;
+                        }
                         const others = (this._petActors ?? [])
                             .filter(other => other !== pet && !other.dragging)
                             .map(other => {
@@ -1611,7 +1663,10 @@ export default class PixelPawsExtension extends Extension {
                                 return { x: ox + SIZE / 2, y: oy + FOOT_OFFSET / 2 };
                             });
                         const candidates = [];
-                        for (const platform of platforms) {
+                        const windowPlatforms = this.settings.get_boolean('window-love-enabled')
+                            ? platforms.filter(platform => platform.window) : [];
+                        const preferredPlatforms = windowPlatforms.length ? windowPlatforms : platforms;
+                        for (const platform of preferredPlatforms) {
                             const left = platform.x + 10, right = platform.right - SIZE - 10;
                             if (right <= left) continue;
                             for (let n = 0; n < 5; n++) {
@@ -2038,6 +2093,60 @@ export default class PixelPawsExtension extends Extension {
         return GLib.SOURCE_CONTINUE;
     }
 
+    _updateCatSocial(now) {
+        const actors = (this._petActors ?? []).filter(actor => actor && !actor.destroyed &&
+            !actor.dragging && (actor.petConfig?.type ?? this.settings.get_string('animal-type')) === 'cat');
+
+        if (this._catSocial) {
+            const social = this._catSocial;
+            const { a, b } = social;
+            if (!a || !b || a.destroyed || b.destroyed || a.dragging || b.dragging ||
+                now - social.started >= social.duration) {
+                for (const actor of [a, b]) {
+                    if (!actor || actor.destroyed) continue;
+                    actor.state = 'idle'; actor.frame = 0; actor._socialPartner = null;
+                    actor._socialNext = now + (12 + Math.random() * 18) * 1000000;
+                    if (actor.petConfig) actor._petNextAction = now + 1200000;
+                    else this._lastAction = now;
+                }
+                this._catSocial = null;
+            } else {
+                const [ax, ay] = a.get_position();
+                const [bx, by] = b.get_position();
+                const wobble = Math.sin((now - social.started) / 150000) * 2.5;
+                a.facing = bx >= ax ? 1 : -1; b.facing = ax >= bx ? 1 : -1;
+                a.set_position(ax, ay + wobble); b.set_position(bx, by - wobble);
+                a.queue_repaint(); b.queue_repaint();
+            }
+            return;
+        }
+
+        for (let i = 0; i < actors.length; i++) {
+            const a = actors[i];
+            if (now < (a._socialNext ?? 0) ||
+                !['idle', 'land', 'scratch', 'groom'].includes(a.state)) continue;
+            const [ax, ay] = a.get_position();
+            const monitorA = Main.layoutManager.findMonitorForActor(a);
+            for (let j = i + 1; j < actors.length; j++) {
+                const b = actors[j];
+                if (now < (b._socialNext ?? 0) ||
+                    !['idle', 'land', 'scratch', 'groom'].includes(b.state)) continue;
+                const monitorB = Main.layoutManager.findMonitorForActor(b);
+                if (!monitorA || !monitorB || monitorA.x !== monitorB.x ||
+                    monitorA.y !== monitorB.y || monitorA.width !== monitorB.width ||
+                    monitorA.height !== monitorB.height) continue;
+                const [bx, by] = b.get_position();
+                if (Math.hypot(ax - bx, ay - by) > 205 || Math.abs(ay - by) > 35) continue;
+                const kind = Math.random() < 0.62 ? 'play' : 'spar';
+                a.state = kind; b.state = kind; a.frame = 0; b.frame = 0;
+                a._socialPartner = b; b._socialPartner = a;
+                this._catSocial = { a, b, kind, started: now,
+                    duration: (kind === 'play' ? 3.8 : 2.9) * 1000000 };
+                return;
+            }
+        }
+    }
+
     _resolvePetCollisions() {
         const actors = (this._petActors ?? []).filter(actor => actor && !actor.destroyed);
         const dt = TICK_MS / 1000;
@@ -2068,7 +2177,7 @@ export default class PixelPawsExtension extends Extension {
         for (let i = 0; i < actors.length; i++) {
             for (let j = i + 1; j < actors.length; j++) {
                 const a = actors[i], b = actors[j];
-                if (a.dragging || b.dragging) continue;
+                if (a.dragging || b.dragging || a._socialPartner === b || b._socialPartner === a) continue;
                 const [ax, ay] = a.get_position();
                 const [bx, by] = b.get_position();
                 const overlapX = Math.min(ax + SIZE, bx + SIZE) - Math.max(ax, bx);
