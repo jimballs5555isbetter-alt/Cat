@@ -1280,6 +1280,80 @@ export default class PixelPawsExtension extends Extension {
             if (!pet.dragging) {
                 pet.frame++;
                 let [px, py] = pet.get_position();
+
+                // Equipped fish use the same free-swimming physics as the main fish.
+                // Window rectangles and monitor edges are solid surfaces; fish bounce
+                // independently and keep their own velocity between ticks.
+                if (pet.petConfig?.type === 'fish') {
+                    const monitor = Main.layoutManager.findMonitorForActor(pet) ?? companionMonitor;
+                    const ws = global.workspace_manager.get_active_workspace();
+                    const obstacles = global.get_window_actors()
+                        .filter(a => a.meta_window && !a.meta_window.minimized &&
+                            a.meta_window.get_workspace() === ws && actorVisible(a))
+                        .map(a => a.meta_window.get_frame_rect())
+                        .filter(r => r.width > 40 && r.height > 40 &&
+                            r.x < monitor.x + monitor.width && r.x + r.width > monitor.x &&
+                            r.y < monitor.y + monitor.height && r.y + r.height > monitor.y)
+                        .map(r => ({ left: r.x - 3, top: r.y - 3, right: r.x + r.width + 3, bottom: r.y + r.height + 3 }));
+                    const minX = monitor.x, minY = monitor.y;
+                    const maxX = monitor.x + monitor.width - SIZE;
+                    const maxY = monitor.y + monitor.height - SIZE;
+                    const blocked = (fx, fy) => fx < minX || fy < minY || fx > maxX || fy > maxY ||
+                        obstacles.some(r => fx < r.right && fx + SIZE > r.left &&
+                            fy < r.bottom && fy + SIZE > r.top);
+
+                    if (blocked(px, py)) {
+                        let clear = null;
+                        for (let radius = 24; radius <= Math.max(monitor.width, monitor.height) && !clear; radius += 24) {
+                            for (let oy = -radius; oy <= radius && !clear; oy += 24) {
+                                for (let ox = -radius; ox <= radius; ox += 24) {
+                                    if (Math.abs(ox) !== radius && Math.abs(oy) !== radius) continue;
+                                    const nx = Math.max(minX, Math.min(maxX, px + ox));
+                                    const ny = Math.max(minY, Math.min(maxY, py + oy));
+                                    if (!blocked(nx, ny)) { clear = [nx, ny]; break; }
+                                }
+                            }
+                        }
+                        if (clear) { px = clear[0]; py = clear[1]; }
+                    }
+                    if (!Number.isFinite(pet._fishVX) || !Number.isFinite(pet._fishVY)) {
+                        const angle = Math.random() * Math.PI * 2;
+                        pet._fishVX = Math.cos(angle) * 92;
+                        pet._fishVY = Math.sin(angle) * 72;
+                        pet._fishNextTurn = petNow + 1800000;
+                    }
+                    if (petNow >= (pet._fishNextTurn ?? 0)) {
+                        const angle = Math.atan2(pet._fishVY, pet._fishVX) + (Math.random() - 0.5) * 1.25;
+                        const speed = 75 + Math.random() * 48;
+                        pet._fishVX = Math.cos(angle) * speed;
+                        pet._fishVY = Math.sin(angle) * speed;
+                        pet._fishNextTurn = petNow + (900000 + Math.random() * 2200000);
+                    }
+                    const elapsed = Math.min(0.055, Math.max(0.008, this._lastPhysicsTick ? (petNow - (pet._lastFishTick ?? petNow)) / 1000000 : TICK_MS / 1000));
+                    pet._lastFishTick = petNow;
+                    const dx = pet._fishVX * elapsed, dy = pet._fishVY * elapsed;
+                    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+                    let hitX = false, hitY = false;
+                    for (let i = 0; i < steps; i++) {
+                        const nx = px + dx / steps;
+                        if (!blocked(nx, py)) px = nx; else hitX = true;
+                        const ny = py + dy / steps;
+                        if (!blocked(px, ny)) py = ny; else hitY = true;
+                    }
+                    if (hitX) pet._fishVX = -pet._fishVX;
+                    if (hitY) pet._fishVY = -pet._fishVY;
+                    if (hitX && hitY) {
+                        const angle = Math.random() * Math.PI * 2;
+                        pet._fishVX = Math.cos(angle) * 95;
+                        pet._fishVY = Math.sin(angle) * 75;
+                    }
+                    pet.set_position(Math.round(px), Math.round(py));
+                    pet.state = 'swim';
+                    pet.facing = pet._fishVX >= 0 ? 1 : -1;
+                    pet.queue_repaint();
+                    continue;
+                }
+
                 const floorY = companionMonitor.y + companionMonitor.height - FOOT_OFFSET - 8;
                 if (pet.state === 'walk' && pet._petTargetX !== null) {
                     const dx = pet._petTargetX - px;

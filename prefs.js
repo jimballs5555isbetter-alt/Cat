@@ -80,7 +80,9 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         stripePattern.connect('notify::selected', () => settings.set_string('fish-stripe-pattern', ['classic','wide','thin','diagonal','triple'][stripePattern.selected] || 'classic'));
         fishGroup.add(stripePattern);
         const updateFishVisibility = () => {
-            fishGroup.visible = settings.get_string('animal-type') === 'fish';
+            // Keep the Fish Variant Machine available even when fish are equipped
+            // in slots 2–7 while the primary pet is another species.
+            fishGroup.visible = true;
         };
         animalType.connect('notify::selected', updateFishVisibility);
         updateFishVisibility();
