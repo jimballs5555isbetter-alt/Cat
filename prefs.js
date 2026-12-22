@@ -94,7 +94,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             const scale=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,0,100,5);
             scale.set_value(Math.max(0,Math.min(100,value)));scale.set_size_request(170,-1);scale.set_draw_value(true);
             scale.connect('value-changed',()=>onChange(Math.round(scale.get_value())));
-            row.add_suffix(scale);group.add(row);
+            row.add_suffix(scale);
+            if (group instanceof Adw.ExpanderRow)
+                group.add_row(row);
+            else
+                group.add(row);
         };
         const petsGroup = new Adw.PreferencesGroup({
             title: 'Pet Equipment',
