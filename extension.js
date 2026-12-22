@@ -178,6 +178,11 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing, f
     cr.paint();
     cr.setOperator(2);
     cr.scale(width / GRID, height / GRID_HEIGHT);
+    if (state === 'jump') {
+        cr.translate(GRID / 2, GRID_HEIGHT / 2);
+        cr.rotate(((frame % 30) / 30) * Math.PI * 2);
+        cr.translate(-GRID / 2, -GRID_HEIGHT / 2);
+    }
 
     const palette = ANIMAL_COLORS[type] ?? ANIMAL_COLORS.dogs;
     const body = palette[index] ?? palette[0];
@@ -493,6 +498,11 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
     cr.paint();
     cr.setOperator(2);
     cr.scale(width / GRID, height / GRID_HEIGHT);
+    if (state === 'jump') {
+        cr.translate(GRID / 2, GRID_HEIGHT / 2);
+        cr.rotate((Math.max(0, Math.min(1, jumpProgress)) * Math.PI * 2));
+        cr.translate(-GRID / 2, -GRID_HEIGHT / 2);
+    }
 
     const s = SKINS[skinIndex] ?? SKINS[0];
     const t = frame;
