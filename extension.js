@@ -1611,7 +1611,7 @@ export default class PixelPawsExtension extends Extension {
                 const floor = monitor.y + monitor.height - CAT_HEIGHT;
                 // Emergency recovery for old/out-of-bounds positions: never leave a
                 // companion below its monitor where it can become permanently invisible.
-                if (py > floor + CAT_HEIGHT) {
+                if (py > floor + 8) {
                     py = floor;
                     pet._petJump = null; pet._petClimb = null;
                     pet.jumpProgress = 0; pet._petFallVelocity = 0;
@@ -1936,7 +1936,7 @@ export default class PixelPawsExtension extends Extension {
         const monitor = this._actor._movementMonitor ??= (Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor);
         const platforms = this._platforms(monitor);
         const floor = monitor.y + monitor.height - CAT_HEIGHT;
-        if (y > floor + CAT_HEIGHT) {
+        if (y > floor + 8) {
             y = floor;
             this._jump = null; this._climb = null;
             this._fallVelocity = 0; this._actor.jumpProgress = 0;
@@ -2206,7 +2206,7 @@ export default class PixelPawsExtension extends Extension {
             } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
                 const climb=this._findClimbableSide(x,y,monitor);
                 if(climb&&Math.random()<0.22){this._startClimb(climb,y);}
-                else if(Math.random()<0.10){
+                else if(this.settings.get_string('animal-type') === 'cat' && Math.random()<0.10){
                     this._actor._danceStyle = Math.floor(Math.random() * 10);
                     this._actor.state = 'dance'; this._actor.frame = 0;
                     this._lastAction = now;
