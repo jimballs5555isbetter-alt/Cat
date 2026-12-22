@@ -497,8 +497,7 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         cr.translate(-12, -10);
     }
 
-    if (sleeping) {
-        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
+    if (sleeping) {        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
         cr.translate(0, (1 - settle) * -5);
         cr.scale(1, 0.82 + 0.18 * settle);
         // A proper low, curled sleeping cat: tucked head, rounded back,
@@ -997,8 +996,7 @@ export default class PixelPawsExtension extends Extension {
         this._actor.set_position(
             sx < 0 ? monitor.x + Math.floor((monitor.width - SIZE) / 2) : sx,
             sy < 0 ? monitor.y + monitor.height - CAT_HEIGHT - 16 : sy);
-        Main.layoutManager.addChrome(this._actor, { affectsStruts: false, trackFullscreen: false });
-        this._positionThoughtBubble();
+        Main.layoutManager.addChrome(this._actor, { affectsStruts: false, trackFullscreen: false });        this._positionThoughtBubble();
         this._skinChanged = this.settings.connect('changed::skin', () => this._actor?.queue_repaint());
         this._animalTypeChanged = this.settings.connect('changed::animal-type', () => this._actor?.queue_repaint());
         this._petsConfigChanged = this.settings.connect('changed::pets-config', () => this._loadEquippedPets());
@@ -1390,9 +1388,21 @@ export default class PixelPawsExtension extends Extension {
                 const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
                 const previousFeet = py + FOOT_OFFSET;
 
-                // Companions use real window roofs as platforms. They fall under
-                // gravity and land when their feet cross a roof from above.
-                if (pet.state === 'fall') {
+                // Hop between desktop and window-top platforms.
+                if (pet.state === 'jump' && pet._petJump) {
+                    pet._petJump.elapsed += TICK_MS / 1000;
+                    const t = Math.min(1, pet._petJump.elapsed / pet._petJump.duration);
+                    const arc = Math.sin(Math.PI * t) * 62;
+                    px = pet._petJump.x0 + (pet._petJump.x1 - pet._petJump.x0) * t;
+                    py = pet._petJump.y0 + (pet._petJump.y1 - pet._petJump.y0) * t - arc;
+                    pet.facing = pet._petJump.x1 >= pet._petJump.x0 ? 1 : -1;
+                    if (t >= 1) {
+                        px = pet._petJump.x1; py = pet._petJump.y1;
+                        pet._petJump = null; pet.state = 'land'; pet.frame = 0;
+                        pet._petNextAction = petNow + 900000;
+                    }
+                    pet.set_position(Math.round(px), Math.round(py));
+                } else if (pet.state === 'fall') {
                     pet._petFallVelocity = Math.min(420, (pet._petFallVelocity ?? 0) + 820 * TICK_MS / 1000);
                     py += pet._petFallVelocity * TICK_MS / 1000;
                     const nextFeet = py + FOOT_OFFSET;
@@ -1442,66 +1452,61 @@ export default class PixelPawsExtension extends Extension {
                     const support = platforms.find(p =>
                         px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
                         Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                    pet._petAwakeSince ??= petNow;
                     if (!support && pet.state !== 'land') {
-                        pet.state = 'fall';
-                        pet.frame = 0;
-                        pet._petFallVelocity = 0;
+                        pet.state = 'fall'; pet.frame = 0; pet._petFallVelocity = 0;
                     } else if (pet.state === 'land' && pet.frame >= 5) {
-                        pet.state = 'idle';
-                        pet.frame = 0;
-                    } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
-                        // A window roof is a safe perch: settle there and stay put.
-                        // On the desktop floor, roam to a random point while keeping
-                        // a comfortable gap from every other companion.
-                        if (support?.window) {
-                            pet.state = 'sleep-start';
-                            pet.frame = 0;
-                            pet._petTargetX = null;
-                            pet._petNextAction = petNow + (45 + Math.random() * 90) * 1000000;
-                        } else if (support) {
-                            const others = (this._petActors ?? [])
-                                .filter(other => other !== pet && !other.dragging)
-                                .map(other => {
-                                    const [ox, oy] = other.get_position();
-                                    return { x: ox, y: oy };
-                                })
-                                .filter(other => Math.abs(other.y - py) < CAT_HEIGHT + 18);
-                            const minX = support.x + 8;
-                            const maxX = support.right - SIZE - 8;
-                            const candidates = [];
-                            for (let n = 0; n < 18; n++) {
-                                const candidate = minX + Math.random() * Math.max(1, maxX - minX);
-                                if (Math.abs(candidate - px) < 70) continue;
-                                if (others.some(other => Math.abs((candidate + SIZE / 2) - (other.x + SIZE / 2)) < SIZE + 48))
+                        pet.state = 'idle'; pet.frame = 0; pet._petNextAction = petNow + 700000;
+                    } else if (pet.state === 'idle' && !pet.hovered &&
+                        petNow - pet._petAwakeSince >= 120000000) {
+                        pet.state = 'sleep-start'; pet.frame = 0;
+                        pet._petTargetX = null; pet._petJump = null;
+                    } else if (pet.state === 'idle' && petNow >= (pet._petNextAction ?? 0) && !pet.hovered) {
+                        const others = (this._petActors ?? [])
+                            .filter(other => other !== pet && !other.dragging)
+                            .map(other => {
+                                const [ox, oy] = other.get_position();
+                                return { x: ox + SIZE / 2, y: oy + FOOT_OFFSET / 2 };
+                            });
+                        const candidates = [];
+                        for (const platform of platforms) {
+                            const left = platform.x + 10, right = platform.right - SIZE - 10;
+                            if (right <= left) continue;
+                            for (let n = 0; n < 5; n++) {
+                                const tx = left + Math.random() * (right - left);
+                                const ty = platform.top - FOOT_OFFSET;
+                                if (Math.hypot(tx - px, ty - py) < 100) continue;
+                                const cx = tx + SIZE / 2, cy = ty + FOOT_OFFSET / 2;
+                                if (others.some(other => Math.hypot(cx - other.x, cy - other.y) < SIZE + 62))
                                     continue;
-                                candidates.push(candidate);
-                            }
-                            if (candidates.length) {
-                                pet._petTargetX = candidates[Math.floor(Math.random() * candidates.length)];
-                                pet.state = 'walk';
-                                pet.frame = 0;
-                            } else {
-                                pet.state = Math.random() < 0.55 ? 'sleep-start' : 'groom';
-                                pet.frame = 0;
-                                pet._petNextAction = petNow + (12 + Math.random() * 24) * 1000000;
+                                candidates.push({ x: tx, y: ty, platform });
                             }
                         }
+                        if (candidates.length) {
+                            const target = candidates[Math.floor(Math.random() * candidates.length)];
+                            if (support && support.x === target.platform.x &&
+                                support.right === target.platform.right && support.top === target.platform.top) {
+                                pet._petTargetX = target.x; pet.state = 'walk';
+                            } else {
+                                pet._petJump = {
+                                    x0: px, y0: py, x1: target.x, y1: target.y, elapsed: 0,
+                                    duration: Math.max(0.55, Math.min(1.25,
+                                        0.55 + Math.hypot(target.x - px, target.y - py) / 850)),
+                                };
+                                pet.state = 'jump';
+                            }
+                            pet.frame = 0;
+                        }
+                        pet._petNextAction = petNow + (2 + Math.random() * 3) * 1000000;
                     }
                 } else if (pet.state === 'sleep-start' && pet.frame >= 24) {
                     pet.state = 'sleep';
                     pet.frame = 0;
                     pet._petNextAction = petNow + (35 + Math.random() * 75) * 1000000;
                 } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
-                    const currentSupport = platforms.find(p =>
-                        px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
-                        Math.abs(py + FOOT_OFFSET - p.top) <= 8);
-                    if (currentSupport?.window) {
-                        pet._petNextAction = petNow + (60 + Math.random() * 90) * 1000000;
-                    } else {
-                        pet.state = 'idle';
-                        pet.frame = 0;
-                        pet._petNextAction = petNow + 100000;
-                    }
+                    pet.state = 'idle'; pet.frame = 0;
+                    pet._petAwakeSince = petNow;
+                    pet._petNextAction = petNow + 900000;
                 } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
                     pet.state = 'idle';
                     pet.frame = 0;
