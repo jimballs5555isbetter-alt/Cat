@@ -1,0 +1,28 @@
+<Window x:Class="PixelPets.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pixel Pets Settings" Height="520" Width="760"
+        MinHeight="480" MinWidth="680" WindowStartupLocation="CenterScreen"
+        Background="#FF10121A" Foreground="#FFF3F3F8">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="PIXEL PETS" FontSize="28" FontWeight="Bold" Foreground="#FFB7A9FF"/>
+      <TextBlock Text="Windows companion settings" Margin="0,4,0,22" Foreground="#FFAAAABD"/>
+    </StackPanel>
+    <Border Grid.Row="1" Background="#FF1B1E2A" CornerRadius="16" Padding="22">
+      <StackPanel>
+        <TextBlock Text="Desktop companion" FontSize="19" FontWeight="SemiBold"/>
+        <TextBlock Text="Launch a transparent pet overlay that stays above your desktop windows." Margin="0,8,0,18" Foreground="#FFB9BAC8" TextWrapping="Wrap"/>
+        <WrapPanel>
+          <Button x:Name="ShowPetButton" Content="Show desktop pet" Padding="18,10" Margin="0,0,10,0" Click="ShowPet_Click" Background="#FF8B7CFF" Foreground="#FF10121A" BorderThickness="0"/>
+          <Button Content="Hide pet" Padding="18,10" Click="HidePet_Click" Background="#FF343747" Foreground="White" BorderThickness="0"/>
+        </WrapPanel>
+        <Separator Margin="0,22,0,18" Background="#FF393C4A"/>
+        <TextBlock Text="Coming next" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock Text="Pet selection, skins, colours, animation controls, roaming preferences and saved settings will be added as the Windows port develops." Margin="0,8,0,0" Foreground="#FFB9BAC8" TextWrapping="Wrap"/>
+      </StackPanel>
+    </Border>
+    <TextBlock Grid.Row="2" Text="Pixel Pets for Windows 10 and 11 · Early development" Margin="0,18,0,0" Foreground="#FF858797"/>
+  </Grid>
+</Window>
