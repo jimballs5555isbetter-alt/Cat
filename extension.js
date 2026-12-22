@@ -460,6 +460,25 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing, f
         }
     }
 
+    if (state === 'jump' || state === 'fall') {
+        // Species-specific airborne poses; frame advances during the jump.
+        const kick = frame % 6 < 3 ? 1 : 0;
+        if (type === 'dogs') {
+            pixel(7, 18 + kick, ink); pixel(10, 19 + kick, ink);
+            pixel(15, 19 - kick, ink); pixel(18, 18 - kick, ink);
+            pixel(5, 12, cream); pixel(20, 12, cream);
+        } else if (type === 'hamsters') {
+            pixel(8, 19 + kick, ink); pixel(10, 20 + kick, blush);
+            pixel(15, 20 - kick, blush); pixel(17, 19 - kick, ink);
+        } else if (type === 'mushrooms') {
+            pixel(5, 7 - kick, white); pixel(19, 7 + kick, cream);
+            pixel(4, 9, blush); pixel(20, 9, blush);
+        } else if (type === 'fish') {
+            pixel(3, 8 + kick, ink); pixel(4, 7 + kick, body);
+            pixel(18, 6 - kick, cream); pixel(19, 7 - kick, white);
+        }
+    }
+
     cr.restore();
 }
 function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgress, grabPoint = null, musicPlaying = false, fatness = 'average', snowStage = '') {
@@ -938,9 +957,34 @@ class PixelCat extends St.DrawingArea {
     _motion(event) {
         const [px0, py0] = event.get_coords();
         if (this.dragging) {
-            this.dragTargetX = px0 - this.dragOffsetX;
-            this.dragTargetY = py0 - this.dragOffsetY;
-            this.set_position(this.dragTargetX, this.dragTargetY);
+            const wantedX = px0 - this.dragOffsetX;
+            const wantedY = py0 - this.dragOffsetY;
+            const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+            const ws = global.workspace_manager.get_active_workspace();
+            const walls = global.get_window_actors()
+                .filter(a => a.meta_window && !a.meta_window.minimized &&
+                    a.meta_window.get_workspace() === ws && actorVisible(a))
+                .map(a => a.meta_window.get_frame_rect())
+                .filter(r => r.width > 40 && r.height > 40 &&
+                    r.x < monitor.x + monitor.width && r.x + r.width > monitor.x &&
+                    r.y < monitor.y + monitor.height && r.y + r.height > monitor.y);
+            const blocked = (x, y) => x < monitor.x || y < monitor.y ||
+                x + SIZE > monitor.x + monitor.width ||
+                y + CAT_HEIGHT > monitor.y + monitor.height ||
+                walls.some(r => x < r.x + r.width && x + SIZE > r.x &&
+                    y < r.y + r.height && y + CAT_HEIGHT > r.y);
+            let [currentX, currentY] = this.get_position();
+            const dx = wantedX - currentX, dy = wantedY - currentY;
+            const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+            for (let i = 0; i < steps; i++) {
+                const nextX = currentX + dx / steps;
+                if (!blocked(nextX, currentY)) currentX = nextX;
+                const nextY = currentY + dy / steps;
+                if (!blocked(currentX, nextY)) currentY = nextY;
+            }
+            this.dragTargetX = currentX;
+            this.dragTargetY = currentY;
+            this.set_position(currentX, currentY);
             if (!this.petConfig) this.extension._positionThoughtBubble();
             else this.extension._positionExtraPetBubble(this);
         } else {
@@ -1401,7 +1445,7 @@ export default class PixelPawsExtension extends Extension {
                 if (pet.state === 'jump' && pet._petJump) {
                     pet._petJump.elapsed += TICK_MS / 1000;
                     const t = Math.min(1, pet._petJump.elapsed / pet._petJump.duration);
-                    const arc = Math.sin(Math.PI * t) * 62;
+                    const arc = Math.sin(Math.PI * t) * 168;
                     px = pet._petJump.x0 + (pet._petJump.x1 - pet._petJump.x0) * t;
                     py = pet._petJump.y0 + (pet._petJump.y1 - pet._petJump.y0) * t - arc;
                     pet.facing = pet._petJump.x1 >= pet._petJump.x0 ? 1 : -1;
@@ -1697,7 +1741,7 @@ export default class PixelPawsExtension extends Extension {
             this._jump.elapsed += dt;
             const t = Math.min(1, this._jump.elapsed / Math.max(0.48,JUMP_DURATION + Math.abs(this._jump.x1-this._jump.x0)/900));
             const hopDistance=Math.abs(this._jump.x1-this._jump.x0);
-            const arc=Math.sin(Math.PI*t)*Math.min(148,48+Math.abs(this._jump.y1-this._jump.y0)*0.45+hopDistance*0.12);
+            const arc=Math.sin(Math.PI*t)*Math.min(180,48+Math.abs(this._jump.y1-this._jump.y0)*0.45+hopDistance*0.12);
             this._actor.jumpProgress = t;
             this._actor.set_position(
                 this._jump.x0 + (this._jump.x1 - this._jump.x0) * t,
