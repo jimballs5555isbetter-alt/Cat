@@ -20,12 +20,15 @@ A small pixel-art cat GNOME Shell extension.
 - Drag to reposition: the cat follows the pointer directly using the original grab offset, with no spring lag, and saves its position. The cat chases the pointer along supported surfaces and playfully scratches near it.
 - ChatGPT thinking bubbles have been removed. Music playback can still add headphones and an occasional music thought.
 - GNOME Extensions controls enable/disable and opens preferences.
-- Preferences include all 63 skins, three body shapes (Skinny, Average, Fat), animations and automatic wandering.
+- Preferences include all cat and species designs, three body shapes (Skinny, Average, Fat), equipped companion slots, animations, automatic wandering, window preference, cross-monitor walking, social interactions and thought bubbles.
 - Every skin receives a signature idle event animation. Named examples include Ember Dragon's fire puff, Frost Dragon's icy breath, Classic Ginger's tiny mouse chase, Gingerbread's cookie play, Reindeer's hoof dance, and themed effects for other event and rare cats.
 - Sleep transitions gradually into a curled pose, with slow breathing and occasional ear/tail twitches; waking unfolds back into the sitting pose.
 - Window detection uses compositor stacking order and subtracts covered sections of window tops so the cat does not treat hidden roof edges as walkable. The cat can climb near exposed window sides and jump between visible perches.
 - When GNOME Overview opens (usually with the Super key), the cat rechecks whether a window is supporting it and falls if there is no window-only support.
 - Sleep sessions last a random 1–5 minutes. Clicking or dragging wakes the cat; losing support while asleep wakes it into a fall.
+- Up to six extra equipped companions have independent movement, jumping, climbing, cursor reactions, sleep/wake, grooming and idle behaviour. Companion cats use the same full spin-jump animation as the main cat.
+- Cats can approach one another for gentle cartoon play or sparring interactions. Social play and thought bubbles each have independent on/off controls in Preferences.
+- Cat thought bubbles react to a nearby cursor (???), play, affection, grooming, ideas, snacks and sleep. Each cat tracks its own thought timing.
 - Winter skins (Winter Frost, Christmas Elf, Candy Cane, Snowflake, Gingerbread and Reindeer) have a 10% snowfall chance on each 20-second check when no snow event is active. A cloud appears, snow covers the cat, and after two seconds the cat shakes it off.
 - Jumping uses tucked paws during ascent and extended paws during descent/landing.
 
@@ -88,7 +91,7 @@ bin\\Release\\net8.0-windows\\win-x64\\publish\\
 ## Update
 From the cloned repository directory:
 ```bash
-cd ~/Pixel-Pets
+cd ~/Cat
 bash update.sh
 ```
 This pulls the latest GitHub version, copies the extension and compiles its schema. On Wayland, log out and back in to load changed extension code. GNOME Extensions does not automatically pull arbitrary GitHub commits; use this update script for repository updates.
