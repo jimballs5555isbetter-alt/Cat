@@ -1643,6 +1643,11 @@ export default class PixelPawsExtension extends Extension {
                             pet._petNextAction = petNow + 1600000;
                             continue;
                         }
+                        if (pet.petConfig?.type === 'cat' && Math.random() < 0.08) {
+                            pet.state = 'special'; pet.frame = 0;
+                            pet._petNextAction = petNow + 2000000;
+                            continue;
+                        }
                         if (!this.settings.get_boolean('wander-enabled')) {
                             pet._petNextAction = petNow + 1200000;
                             continue;
@@ -1711,14 +1716,20 @@ export default class PixelPawsExtension extends Extension {
                 } else if (pet.state === 'sleep-start' && pet.frame >= 24) {
                     pet.state = 'sleep';
                     pet.frame = 0;
-                    pet._petNextAction = petNow + (35 + Math.random() * 75) * 1000000;
+                    pet._petNextAction = petNow + (60 + Math.random() * 240) * 1000000;
                 } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
-                    pet.state = 'idle'; pet.frame = 0;
+                    pet.state = 'wake'; pet.frame = 0;
                     pet._petAwakeSince = petNow;
+                    pet._petNextAction = petNow + 600000;
+                } else if (pet.state === 'wake' && pet.frame >= 18) {
+                    pet.state = 'idle'; pet.frame = 0;
                     pet._petNextAction = petNow + 900000;
                 } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
                     pet.state = 'idle';
                     pet.frame = 0;
+                    pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                } else if (pet.state === 'special' && pet.frame >= 60) {
+                    pet.state = 'idle'; pet.frame = 0;
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
                 } else if (pet.state === 'groom' && pet.frame >= 48) {
                     pet.state = 'idle';
@@ -2094,6 +2105,17 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _updateCatSocial(now) {
+        if (!this.settings.get_boolean('animations-enabled')) {
+            if (this._catSocial) {
+                for (const actor of [this._catSocial.a, this._catSocial.b]) {
+                    if (actor && !actor.destroyed) {
+                        actor.state = 'idle'; actor.frame = 0; actor._socialPartner = null;
+                    }
+                }
+                this._catSocial = null;
+            }
+            return;
+        }
         const actors = (this._petActors ?? []).filter(actor => actor && !actor.destroyed &&
             !actor.dragging && (actor.petConfig?.type ?? this.settings.get_string('animal-type')) === 'cat');
 
@@ -2111,11 +2133,12 @@ export default class PixelPawsExtension extends Extension {
                 }
                 this._catSocial = null;
             } else {
-                const [ax, ay] = a.get_position();
-                const [bx, by] = b.get_position();
+                const [ax] = a.get_position();
+                const [bx] = b.get_position();
                 const wobble = Math.sin((now - social.started) / 150000) * 2.5;
                 a.facing = bx >= ax ? 1 : -1; b.facing = ax >= bx ? 1 : -1;
-                a.set_position(ax, ay + wobble); b.set_position(bx, by - wobble);
+                a.set_position(social.aX, social.aY + wobble);
+                b.set_position(social.bX, social.bY - wobble);
                 a.queue_repaint(); b.queue_repaint();
             }
             return;
@@ -2140,7 +2163,7 @@ export default class PixelPawsExtension extends Extension {
                 const kind = Math.random() < 0.62 ? 'play' : 'spar';
                 a.state = kind; b.state = kind; a.frame = 0; b.frame = 0;
                 a._socialPartner = b; b._socialPartner = a;
-                this._catSocial = { a, b, kind, started: now,
+                this._catSocial = { a, b, kind, started: now, aX: ax, aY: ay, bX: bx, bY: by,
                     duration: (kind === 'play' ? 3.8 : 2.9) * 1000000 };
                 return;
             }
