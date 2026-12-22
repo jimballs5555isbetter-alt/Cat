@@ -2,24 +2,13 @@
 set -euo pipefail
 
 cat <<'PIXEL_PETS_LOGO'
-$$$$\  $\                     $\
-$  __$\ \__|                    $ |
-$ |  $ |$\ $\   $\  $$$\  $ |
-$$$$  |$ |\$\ $  |$  __$\ $ |
-$  ____/ $ | \$$  / $$$$ |$ |
-$ |      $ | $  $<  $   ____|$ |
-$ |      $ |$  /\$\ \$$$$\ $ |
-\__|      \__|\__/  \__| \_______|\__|
-
-
-$$$$\             $\
-$  __$\            $ |
-$ |  $ | $$$\ $$$\    $$$$\
-$$$$  |$  __$\\_$  _|  $  _____|
-$  ____/ $$$$ | $ |    \$$$\
-$ |      $   ____| $ |$\  \____$\
-$ |      \$$$$\  \$$  |$$$$  |
-\__|       \_______|  \____/ \_______/
+7MM"""Mq.`7MMF'`YMM'   `MP' `7MM"""YMM  `7MMF'          `7MM"""Mq.`7MM"""YMM MMP""MM""YMM  .M"""bgd
+  MM   `MM. MM    VMb.  ,P     MM    `7    MM              MM   `MM. MM    `7 P'   MM   `7 ,MI    "Y
+  MM   ,M9  MM     `MM.M'      MM   d      MM              MM   ,M9  MM   d        MM      `MMb.
+  MMmmdM9   MM       MMb       MMmmMM      MM              MMmmdM9   MMmmMM        MM        `YMMNq.
+  MM        MM     ,M'`Mb.     MM   Y  ,   MM      ,       MM        MM   Y  ,     MM      .     `MM
+  MM        MM    ,P   `MM.    MM     ,M   MM     ,M       MM        MM     ,M     MM      Mb     dM
+.JMML.    .JMML..MM:.  .:MMa..JMMmmmmMMM .JMMmmmmMMM     .JMML.    .JMMmmmmMMM   .JMML.    P"Ybmmd"
 PIXEL_PETS_LOGO
 echo
 UUID="pixel-paws@jimballs5555isbetter-alt"
