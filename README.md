@@ -105,3 +105,7 @@ The 30 FPS value is a target update cadence, not a promise that every frame will
 
 - Thought bubbles use a crisp pixel-art style with monospaced pixel-like labels and square borders. Their messages react to dancing, chasing the cursor, social play, music, sleeping, and other cat states.
 - Cat roaming scores destinations using recent stops and nearby companion spacing, helping cats avoid repetitive routes and crowding.
+
+- Personality controls tune playfulness, sleepiness, energy and extroversion for the main pet and each equipped companion.
+- A quick left-click pets a companion; dragging begins only after the pointer moves beyond a small threshold.
+- Selected winter/event, lynx and long-haired cat designs pull a pixel-quilt blanket over themselves when they sleep.
