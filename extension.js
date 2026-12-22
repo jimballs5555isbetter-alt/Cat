@@ -1796,6 +1796,7 @@ export default class PixelPawsExtension extends Extension {
             }
         }
 
+        this._resolvePetCollisions();
         this._actor.queue_repaint();
         if (this._thoughtBubble) {
             const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
@@ -1805,6 +1806,69 @@ export default class PixelPawsExtension extends Extension {
         }
         return GLib.SOURCE_CONTINUE;
     }
+
+    _resolvePetCollisions() {
+        const actors = (this._petActors ?? []).filter(actor => actor && !actor.destroyed);
+        const dt = TICK_MS / 1000;
+
+        // Let any previous collision impulse carry the pets apart, then damp it
+        // so they settle naturally instead of vibrating forever.
+        for (const actor of actors) {
+            if (actor.dragging) {
+                actor._bounceVX = 0;
+                actor._bounceVY = 0;
+                continue;
+            }
+            const vx = actor._bounceVX ?? 0;
+            const vy = actor._bounceVY ?? 0;
+            if (Math.abs(vx) > 1 || Math.abs(vy) > 1) {
+                const [x, y] = actor.get_position();
+                actor.set_position(x + vx * dt, y + vy * dt);
+                actor._bounceVX = vx * 0.86;
+                actor._bounceVY = vy * 0.86;
+            } else {
+                actor._bounceVX = 0;
+                actor._bounceVY = 0;
+            }
+        }
+
+        // Pet sprites have rectangular hit areas. Resolve the smallest overlap
+        // axis and give both pets an equal-and-opposite bounce impulse.
+        for (let i = 0; i < actors.length; i++) {
+            for (let j = i + 1; j < actors.length; j++) {
+                const a = actors[i], b = actors[j];
+                if (a.dragging || b.dragging) continue;
+                const [ax, ay] = a.get_position();
+                const [bx, by] = b.get_position();
+                const overlapX = Math.min(ax + SIZE, bx + SIZE) - Math.max(ax, bx);
+                const overlapY = Math.min(ay + CAT_HEIGHT, by + CAT_HEIGHT) - Math.max(ay, by);
+                if (overlapX <= 0 || overlapY <= 0) continue;
+
+                const acx = ax + SIZE / 2, bcx = bx + SIZE / 2;
+                const acy = ay + CAT_HEIGHT / 2, bcy = by + CAT_HEIGHT / 2;
+                if (overlapX <= overlapY) {
+                    const direction = acx <= bcx ? -1 : 1;
+                    const push = overlapX / 2 + 0.75;
+                    a.set_position(ax + direction * push, ay);
+                    b.set_position(bx - direction * push, by);
+                    const impulse = 155;
+                    a._bounceVX = direction * impulse;
+                    b._bounceVX = -direction * impulse;
+                } else {
+                    const direction = acy <= bcy ? -1 : 1;
+                    const push = overlapY / 2 + 0.75;
+                    a.set_position(ax, ay + direction * push);
+                    b.set_position(bx, by - direction * push);
+                    const impulse = 105;
+                    a._bounceVY = direction * impulse;
+                    b._bounceVY = -direction * impulse;
+                }
+                a.queue_repaint();
+                b.queue_repaint();
+            }
+        }
+    }
+
     _refreshRoofs() {
         if (this._actor?.state === 'walk') {
             this.stopMotion();
