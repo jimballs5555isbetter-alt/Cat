@@ -532,8 +532,10 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         cr.translate(-12, -10);
     }
 
-    if (sleeping) {        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
-        cr.translate(0, (1 - settle) * -5);
+    if (sleeping) {
+        const settle = state === 'sleep-start' ? Math.min(1, t / 24) : 1;
+        // Lower the curled pose onto its support instead of leaving a visible gap.
+        cr.translate(0, 2 + (1 - settle) * -3);
         cr.scale(1, 0.82 + 0.18 * settle);
         // A proper low, curled sleeping cat: tucked head, rounded back,
         // closed eyes and a tail wrapped around the paws.
@@ -907,6 +909,24 @@ class ThoughtBubble extends St.BoxLayout {
         } else if (kind === 'grab') {
             this._icon.icon_name = 'emblem-important-symbolic';
             this._label.text = '!!!';
+        } else if (kind === 'curious') {
+            this._icon.icon_name = 'dialog-question-symbolic';
+            this._label.text = '???';
+        } else if (kind === 'love') {
+            this._icon.icon_name = 'emblem-favorite-symbolic';
+            this._label.text = '♡';
+        } else if (kind === 'play') {
+            this._icon.icon_name = 'face-smile-symbolic';
+            this._label.text = 'Play?';
+        } else if (kind === 'idea') {
+            this._icon.icon_name = 'lightbulb-symbolic';
+            this._label.text = '...';
+        } else if (kind === 'hungry') {
+            this._icon.icon_name = 'food-symbolic';
+            this._label.text = 'Yum?';
+        } else if (kind === 'groom') {
+            this._icon.icon_name = 'emblem-ok-symbolic';
+            this._label.text = 'Clean!';
         }
     }
 });
@@ -1179,11 +1199,32 @@ export default class PixelPawsExtension extends Extension {
         bubble.set_position(x + SIZE / 2 - 58, y - 48);
     }
 
+    _thoughtForActor(actor, now) {
+        if (actor.dragging) return 'grab';
+        if ((actor.petConfig?.type ?? this.settings.get_string('animal-type')) !== 'cat') return '';
+        if (actor.state === 'sleep' || actor.state === 'sleep-start') return 'sleep';
+        const [x, y] = actor.get_position();
+        const [pointerX, pointerY] = global.get_pointer();
+        const distance = Math.hypot(pointerX - (x + SIZE / 2), pointerY - (y + FOOT_OFFSET / 2));
+        if (distance < 185) return 'curious';
+        if (['play', 'spar'].includes(actor.state)) return 'play';
+        if (actor.state === 'groom') return 'groom';
+        if (now < (actor._thoughtUntil ?? 0)) return actor._thoughtKind ?? '';
+        if (now >= (actor._nextThought ?? 0) && Math.random() < 0.018) {
+            const thoughts = ['love', 'play', 'idea', 'hungry'];
+            actor._thoughtKind = thoughts[Math.floor(Math.random() * thoughts.length)];
+            actor._thoughtUntil = now + (2.2 + Math.random() * 2.5) * 1000000;
+            actor._nextThought = now + (12 + Math.random() * 18) * 1000000;
+            return actor._thoughtKind;
+        }
+        return '';
+    }
+
     _updateExtraPetBubble(pet) {
         const index = (this._extraPets ?? []).indexOf(pet);
         const bubble = this._extraPetBubbles?.[index];
         if (!bubble) return;
-        bubble.setKind(pet.dragging ? 'grab' : '');
+        bubble.setKind(this._thoughtForActor(pet, GLib.get_monotonic_time()));
         this._positionExtraPetBubble(pet);
     }
 
@@ -1522,13 +1563,14 @@ export default class PixelPawsExtension extends Extension {
                 if (pet.state === 'jump' && pet._petJump) {
                     pet._petJump.elapsed += TICK_MS / 1000;
                     const t = Math.min(1, pet._petJump.elapsed / pet._petJump.duration);
+                    pet.jumpProgress = t;
                     const arc = Math.sin(Math.PI * t) * 168;
                     px = pet._petJump.x0 + (pet._petJump.x1 - pet._petJump.x0) * t;
                     py = pet._petJump.y0 + (pet._petJump.y1 - pet._petJump.y0) * t - arc;
                     pet.facing = pet._petJump.x1 >= pet._petJump.x0 ? 1 : -1;
                     if (t >= 1) {
                         px = pet._petJump.x1; py = pet._petJump.y1;
-                        pet._petJump = null; pet.state = 'land'; pet.frame = 0;
+                        pet._petJump = null; pet.jumpProgress = 0; pet.state = 'land'; pet.frame = 0;
                         pet._petNextAction = petNow + 900000;
                     }
                     pet.set_position(Math.round(px), Math.round(py));
@@ -1608,6 +1650,7 @@ export default class PixelPawsExtension extends Extension {
                             const target = targets[0];
                             pet._petJump = { x0: px, y0: py, x1: target.x, y1: target.y, elapsed: 0,
                                 duration: Math.max(0.55, Math.min(1.15, 0.55 + Math.hypot(target.x - px, target.y - py) / 900)) };
+                            pet.jumpProgress = 0;
                             pet.state = 'jump'; pet.frame = 0;
                             pet._cursorJumpCooldown = petNow + 1800000;
                         } else { pet.state = 'idle'; pet.frame = 0; }
@@ -1707,6 +1750,7 @@ export default class PixelPawsExtension extends Extension {
                                     duration: Math.max(0.55, Math.min(1.25,
                                         0.55 + Math.hypot(target.x - px, target.y - py) / 850)),
                                 };
+                                pet.jumpProgress = 0;
                                 pet.state = 'jump';
                             }
                             pet.frame = 0;
@@ -2096,8 +2140,8 @@ export default class PixelPawsExtension extends Extension {
         this._resolvePetCollisions();
         this._actor.queue_repaint();
         if (this._thoughtBubble) {
-            const special = this._actor.dragging ? 'grab' : this._actor.state === 'sleep' ? 'sleep' : '';
-            const kind = special || (now < this._thoughtUntil ? this._thoughtKind : '');
+            const kind = this._thoughtForActor(this._actor, now) ||
+                (now < this._thoughtUntil ? this._thoughtKind : '');
             this._thoughtBubble.setKind(kind);
             this._positionThoughtBubble();
         }
