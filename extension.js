@@ -891,11 +891,23 @@ function drawCat(cr, width, height, state, frame, skinIndex, facing, jumpProgres
         }
     }
 
-    if (dragging && grabPoint) {
-        const gx = Math.max(1, Math.min(GRID - 2, Math.round(grabPoint.x)));
-        const gy = Math.max(1, Math.min(GRID_HEIGHT - 2, Math.round(grabPoint.y)));
-        pxAt(gx,gy,s.accent);
-        pxAt(gx,gy-1,s.light);
+    if(state==='pet'){
+        const lift=Math.round(Math.abs(Math.sin(t*0.42))*1.5);
+        dots([[4,5-lift],[5,4-lift],[6,5-lift],[5,6-lift],[17,4-lift],[18,5-lift],[19,4-lift],[18,6-lift]],'#f29ab7');
+        dots([[11,3],[12,2],[13,3]],'#fff0a8');
+    }
+    const blanketCats=['Winter Frost','Christmas Elf','Candy Cane','Snowflake','Gingerbread','Reindeer','Highland Lynx','Arctic Lynx','Norwegian Forest','Siberian','Maine Coon','Persian Smoke','Mochi Ragdoll','Chinchilla Silver'];
+    if(sleeping&&blanketCats.includes(SKINS[skinIndex]?.name)){
+        const drop=Math.min(12,Math.max(0,Math.round(frame*0.7))),by=5-drop;
+        shape(['..################..','.##################.','####################','####################','.##################.','..################..'],1,by,'#b8c9df');
+        shape(['..##.............##.','.##...............##','##.................#'],1,by,'#e7f0ff');
+        dots([[4,by+2],[5,by+2],[6,by+2],[17,by+3],[18,by+3],[19,by+3]],'#ffffff');
+        shape(['####################'],1,by+5,'#718aa8');
+        dots([[3,by+4],[7,by+4],[11,by+4],[15,by+4],[19,by+4]],'#8fa8c5');
+    }
+    if(dragging&&grabPoint){
+        const gx=Math.max(1,Math.min(GRID-2,Math.round(grabPoint.x))),gy=Math.max(1,Math.min(GRID_HEIGHT-2,Math.round(grabPoint.y)));
+        pxAt(gx,gy,s.accent);pxAt(gx,gy-1,s.light);
     }
     cr.restore();
 }
@@ -990,19 +1002,19 @@ class PixelCat extends St.DrawingArea {
         const [ax, ay] = this.get_transformed_position();
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
         this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
-        if (this.state === 'sleep' || this.state === 'sleep-start') this.extension._sleepUntil = 0;
-        this.dragging = true;
-        this.dragTargetX = ax;
-        this.dragTargetY = ay;
-        this.state = 'drag';
-        this.dragOffsetX = px0 - ax;
-        this.dragOffsetY = py0 - ay;
-        if (!this.petConfig) this.extension.stopMotion();
+        this._pressStart = { x: px0, y: py0, actorX: ax, actorY: ay };
         return Clutter.EVENT_STOP;
     }
 
     _motion(event) {
         const [px0, py0] = event.get_coords();
+        if (this._pressStart && !this.dragging && Math.hypot(px0-this._pressStart.x,py0-this._pressStart.y)>7) {
+            const start=this._pressStart; this._pressStart=null;
+            if(this.state==='sleep'||this.state==='sleep-start'){if(!this.petConfig)this.extension._sleepUntil=0;this._sleepUntil=0;}
+            this.dragging=true;this.dragTargetX=start.actorX;this.dragTargetY=start.actorY;
+            this.state='drag';this.dragOffsetX=start.x-start.actorX;this.dragOffsetY=start.y-start.actorY;
+            if(!this.petConfig)this.extension.stopMotion();
+        }
         if (this.dragging) {
             const wantedX = px0 - this.dragOffsetX;
             const wantedY = py0 - this.dragOffsetY;
@@ -1045,6 +1057,14 @@ class PixelCat extends St.DrawingArea {
     }
 
     _release(event) {
+        if(this._pressStart&&!this.dragging){
+            this._pressStart=null;
+            if(this.state==='sleep'||this.state==='sleep-start'){if(!this.petConfig)this.extension._sleepUntil=0;this._sleepUntil=0;}
+            this.state='pet';this.frame=0;this._petGestureUntil=GLib.get_monotonic_time()+1200000;
+            if(!this.petConfig)this.extension._lastAction=GLib.get_monotonic_time();
+            return Clutter.EVENT_STOP;
+        }
+        this._pressStart=null;
         if (!this.dragging) return Clutter.EVENT_PROPAGATE;
         this.dragging = false;
         this._dragMonitor = null;
@@ -1247,7 +1267,8 @@ export default class PixelPawsExtension extends Extension {
         if (['play', 'spar'].includes(actor.state)) return 'play';
         if (actor.state === 'groom') return 'groom';
         if (now < (actor._thoughtUntil ?? 0)) return actor._thoughtKind ?? '';
-        if (now >= (actor._nextThought ?? 0) && Math.random() < 0.018) {
+        const sociability=this.settings.get_int('extroversion-level')/100;
+        if (now >= (actor._nextThought ?? 0) && Math.random() < 0.006+sociability*0.024) {
             const thoughts = ['love', 'play', 'idea', 'hungry'];
             actor._thoughtKind = thoughts[Math.floor(Math.random() * thoughts.length)];
             actor._thoughtUntil = now + (2.2 + Math.random() * 2.5) * 1000000;
@@ -1500,6 +1521,7 @@ export default class PixelPawsExtension extends Extension {
             // Keep the grab animation moving even while the pointer is holding the pet.
             pet.frame++;
             if (!pet.dragging) {
+                if(pet.state==='pet'){if(pet.frame>=36){pet.state='idle';pet.frame=0;}pet.queue_repaint();continue;}
                 if (!this.settings.get_boolean('animations-enabled')) {
                     pet.state = 'idle'; pet.frame = 0;
                     pet._petTargetX = null; pet._petJump = null; pet._petClimb = null;
@@ -1668,7 +1690,8 @@ export default class PixelPawsExtension extends Extension {
                     pet.set_position(Math.round(px), Math.round(py));
                 } else if (pet.state === 'walk' && pet._petTargetX !== null) {
                     const dx = pet._petTargetX - px;
-                    const step = Math.sign(dx) * Math.min(1.35, Math.abs(dx));
+                    const energy=Math.max(0,Math.min(100,Number(pet.petConfig?.energy??50)))/100;
+                    const step = Math.sign(dx) * Math.min(0.65+energy*1.35, Math.abs(dx));
                     const nextX = px + step;
                     const support = platforms.find(p =>
                         nextX + SIZE / 2 >= p.x + 2 && nextX + SIZE / 2 <= p.right - 2 &&
@@ -1741,7 +1764,8 @@ export default class PixelPawsExtension extends Extension {
                         pet.state = 'sleep-start'; pet.frame = 0;
                         pet._petTargetX = null; pet._petJump = null;
                     } else if (pet.state === 'idle' && petNow >= (pet._petNextAction ?? 0) && !pet.hovered) {
-                        if (pet.petConfig?.type === 'cat' && Math.random() < 0.10) {
+                        const petPlayfulness=Math.max(0,Math.min(100,Number(pet.petConfig?.playful??50)))/100;
+                        if (pet.petConfig?.type === 'cat' && Math.random() < 0.03+petPlayfulness*0.14) {
                             pet._danceStyle = Math.floor(Math.random() * 10);
                             pet.state = 'dance'; pet.frame = 0;
                             pet._petNextAction = petNow + 3200000;
@@ -2188,7 +2212,8 @@ export default class PixelPawsExtension extends Extension {
             } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
                 const climb=this._findClimbableSide(x,y,monitor);
                 if(climb&&Math.random()<0.22){this._startClimb(climb,y);}
-                else if(this.settings.get_string('animal-type') === 'cat' && Math.random()<0.10){
+                else if(this.settings.get_string('animal-type') === 'cat' &&
+                    Math.random() < 0.025+this.settings.get_int('playful-level')/100*0.15){
                     this._actor._danceStyle = Math.floor(Math.random() * 10);
                     this._actor.state = 'dance'; this._actor.frame = 0;
                     this._lastAction = now;
@@ -2196,15 +2221,17 @@ export default class PixelPawsExtension extends Extension {
                 else if(Math.random()<0.16){this._actor.state='special';this._actor.frame=0;this._specialUntil=now+2000000;this._lastAction=now;}
                 else {
                 const idleChoice = Math.random();
-                if (idleChoice < 0.18) {
+                const sleepy=this.settings.get_int('sleepy-level')/100;
+                const playful=this.settings.get_int('playful-level')/100;
+                if (idleChoice < 0.10+playful*0.16) {
                     this._actor.state = 'groom';
                     this._actor.frame = 0;
                     this._lastAction = now;
-                } else if (idleChoice < 0.38) {
+                } else if (idleChoice < 0.38+sleepy*0.34) {
                     this._actor.state = 'sleep-start';
                     this._actor.frame = 0;
                     this._lastAction = now;
-                    this._sleepUntil = now + Math.round((60 + Math.random() * 240) * 1000000);
+                    this._sleepUntil = now + Math.round((60+Math.random()*240)*(0.65+sleepy*0.8)*1000000);
                 } else {
                     const target = this._chooseDestination(x, y, monitor);
                     if (target) {
