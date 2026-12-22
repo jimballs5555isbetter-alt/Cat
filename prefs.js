@@ -117,7 +117,8 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             });
             breedRow.connect('notify::selected', updatePet);
             enabledRow.connect('notify::active', updatePet);
-            slotGroup.add_row(enabledRow);\n            slotGroup.add_row(typeRow);
+            slotGroup.add_row(enabledRow);
+            slotGroup.add_row(typeRow);
             slotGroup.add_row(breedRow);
             petsGroup.add(slotGroup);
         }
