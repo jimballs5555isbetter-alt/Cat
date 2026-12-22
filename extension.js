@@ -1129,8 +1129,15 @@ export default class PixelPawsExtension extends Extension {
         const oldPositions = new Map();
         for (const actor of this._extraPets ?? []) {
             oldPositions.set(actor.petConfig?.id, actor.get_position());
-            if (this._catSocial?.a === actor || this._catSocial?.b === actor)
+            if (this._catSocial?.a === actor || this._catSocial?.b === actor) {
+                const partner = this._catSocial.a === actor ? this._catSocial.b : this._catSocial.a;
+                if (partner && !partner.destroyed) {
+                    partner._socialPartner = null;
+                    partner.state = 'idle';
+                    partner.frame = 0;
+                }
                 this._catSocial = null;
+            }
             Main.layoutManager.removeChrome(actor);
             actor.destroy();
         }
@@ -1171,7 +1178,10 @@ export default class PixelPawsExtension extends Extension {
 
     disable() {
         if (this._timer) GLib.source_remove(this._timer);
-        for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
+        for (const actor of this._extraPets ?? []) {
+            Main.layoutManager.removeChrome(actor);
+            actor.destroy();
+        }
         this._extraPets = [];
         for (const bubble of this._extraPetBubbles ?? []) {
             Main.layoutManager.removeChrome(bubble);
@@ -1598,7 +1608,7 @@ export default class PixelPawsExtension extends Extension {
                     }
                     pet.set_position(Math.round(px), Math.round(py));
                 } else if (pet.state === 'climb' && pet._petClimb) {
-                    pet._petClimb.elapsed += TICK_MS / 1000;
+                    pet._petClimb.elapsed += petDt;
                     const t = Math.min(1, pet._petClimb.elapsed / CLIMB_DURATION);
                     const eased = t * t * (3 - 2 * t);
                     py = pet._petClimb.y0 + (pet._petClimb.y1 - pet._petClimb.y0) * eased;
@@ -1609,8 +1619,8 @@ export default class PixelPawsExtension extends Extension {
                         pet._petNextAction = petNow + 800000;
                     }
                 } else if (pet.state === 'fall') {
-                    pet._petFallVelocity = Math.min(420, (pet._petFallVelocity ?? 0) + 820 * TICK_MS / 1000);
-                    py += pet._petFallVelocity * TICK_MS / 1000;
+                    pet._petFallVelocity = Math.min(420, (pet._petFallVelocity ?? 0) + 820 * petDt);
+                    py += pet._petFallVelocity * petDt;
                     const nextFeet = py + FOOT_OFFSET;
                     const center = px + SIZE / 2;
                     const landing = platforms.find(p =>
@@ -1830,12 +1840,14 @@ export default class PixelPawsExtension extends Extension {
             this._actor.set_position(tx, ty);
             this._actor.queue_repaint();
             this._positionThoughtBubble();
-            if (this._thoughtBubble) this._thoughtBubble.setKind('grab');
+            if (this._thoughtBubble) this._thoughtBubble.setKind(
+                this.settings.get_boolean('thought-bubbles-enabled') ? 'grab' : '');
             return GLib.SOURCE_CONTINUE;
         }
         if (!this.settings.get_boolean('animations-enabled')) {
             if (this._thoughtBubble) {
-                this._thoughtBubble.setKind(now < this._thoughtUntil ? this._thoughtKind : '');
+                this._thoughtBubble.setKind(this.settings.get_boolean('thought-bubbles-enabled') &&
+                    now < this._thoughtUntil ? this._thoughtKind : '');
                 this._positionThoughtBubble();
             }
             this._actor.queue_repaint();
