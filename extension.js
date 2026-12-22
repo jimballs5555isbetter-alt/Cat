@@ -960,6 +960,7 @@ class PixelCat extends St.DrawingArea {
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
         this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
         if (this.state === 'sleep' || this.state === 'sleep-start') this.extension._sleepUntil = 0;
+        this._dragMonitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
         this.dragging = true;
         this.dragTargetX = ax;
         this.dragTargetY = ay;
@@ -975,7 +976,10 @@ class PixelCat extends St.DrawingArea {
         if (this.dragging) {
             const wantedX = px0 - this.dragOffsetX;
             const wantedY = py0 - this.dragOffsetY;
-            const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+            // Keep the monitor captured at mouse-down for the entire drag.
+            // Otherwise findMonitorForActor can switch monitors mid-drag and let
+            // the pet follow the pointer across a display boundary.
+            const monitor = this._dragMonitor ?? Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
             const ws = global.workspace_manager.get_active_workspace();
             const walls = global.get_window_actors()
                 .filter(a => a.meta_window && !a.meta_window.minimized &&
@@ -1013,6 +1017,7 @@ class PixelCat extends St.DrawingArea {
     _release(event) {
         if (!this.dragging) return Clutter.EVENT_PROPAGATE;
         this.dragging = false;
+        this._dragMonitor = null;
         this.state = 'idle';
         if (this.petConfig) {
             this.state = 'idle';
@@ -1474,6 +1479,20 @@ export default class PixelPawsExtension extends Extension {
                 const monitor = Main.layoutManager.findMonitorForActor(pet) ?? companionMonitor;
                 const platforms = this._platforms(monitor);
                 const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
+                const [pointerX, pointerY] = global.get_pointer();
+                const petCenterX = px + SIZE / 2;
+                const petCenterY = py + FOOT_OFFSET / 2;
+                const pointerDistance = Math.hypot(pointerX - petCenterX, pointerY - petCenterY);
+                const currentSupport = platforms.find(p =>
+                    petCenterX >= p.x + 2 && petCenterX <= p.right - 2 &&
+                    Math.abs(py + FOOT_OFFSET - p.top) <= 8) ?? null;
+                if (pet.state === 'idle' && pointerDistance < CURSOR_SCRATCH_DISTANCE &&
+                    petNow > (pet._cursorCooldown ?? 0)) {
+                    pet.state = 'scratch'; pet.frame = 0;
+                    pet._cursorCooldown = petNow + 1800000;
+                } else if (pet.state === 'idle' && pointerDistance < CURSOR_NOTICE_DISTANCE && currentSupport) {
+                    pet.state = 'chase'; pet.frame = 0;
+                }
                 const previousFeet = py + FOOT_OFFSET;
 
                 // Hop between desktop and window-top platforms.
@@ -1535,6 +1554,41 @@ export default class PixelPawsExtension extends Extension {
                         pet.state = 'fall';
                         pet.frame = 0;
                         pet._petFallVelocity = 0;
+                    }
+                } else if (pet.state === 'chase') {
+                    const dx = pointerX - (px + SIZE / 2);
+                    const dy = pointerY - (py + FOOT_OFFSET / 2);
+                    const support = platforms.find(p =>
+                        px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
+                        Math.abs(py + FOOT_OFFSET - p.top) <= 8) ?? null;
+                    if (support && dy < -22 && Math.abs(dx) < 270 &&
+                        petNow > (pet._cursorJumpCooldown ?? 0)) {
+                        const targets = platforms.filter(p => p.top < support.top - 12 &&
+                            support.top - p.top <= 180 && pointerX >= p.x - 28 && pointerX <= p.right + 28)
+                            .map(p => ({ x: Math.max(p.x, Math.min(p.right - SIZE, pointerX - SIZE / 2)),
+                                y: p.top - FOOT_OFFSET,
+                                score: Math.abs((p.x + p.right) / 2 - pointerX) +
+                                    Math.abs((support.top - p.top) - Math.min(165, -dy)) * 1.4 }));
+                        targets.sort((a, b) => a.score - b.score);
+                        if (targets.length) {
+                            const target = targets[0];
+                            pet._petJump = { x0: px, y0: py, x1: target.x, y1: target.y, elapsed: 0,
+                                duration: Math.max(0.55, Math.min(1.15, 0.55 + Math.hypot(target.x - px, target.y - py) / 900)) };
+                            pet.state = 'jump'; pet.frame = 0;
+                            pet._cursorJumpCooldown = petNow + 1800000;
+                        } else { pet.state = 'idle'; pet.frame = 0; }
+                    } else if (Math.abs(dx) < 24 || pointerDistance > CURSOR_NOTICE_DISTANCE + 70) {
+                        pet.state = 'scratch'; pet.frame = 0;
+                    } else {
+                        const nextX = px + Math.sign(dx) * 2.6;
+                        const nextSupport = platforms.find(p =>
+                            nextX + SIZE / 2 >= p.x + 2 && nextX + SIZE / 2 <= p.right - 2 &&
+                            Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                        if (nextSupport) {
+                            px = nextX; py = nextSupport.top - FOOT_OFFSET;
+                            pet.facing = Math.sign(dx);
+                            pet.set_position(Math.round(px), Math.round(py));
+                        } else { pet.state = 'idle'; pet.frame = 0; }
                     }
                 } else if (pet.state === 'idle' || pet.state === 'land') {
                     const support = platforms.find(p =>
@@ -1612,6 +1666,10 @@ export default class PixelPawsExtension extends Extension {
                     pet.frame = 0;
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
                 } else if (pet.state === 'groom' && pet.frame >= 48) {
+                    pet.state = 'idle';
+                    pet.frame = 0;
+                    pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                } else if (pet.state === 'scratch' && pet.frame >= 30) {
                     pet.state = 'idle';
                     pet.frame = 0;
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
