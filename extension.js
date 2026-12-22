@@ -1253,12 +1253,12 @@ export default class PixelPawsExtension extends Extension {
     _thoughtForActor(actor, now) {
         if (!this.settings.get_boolean('thought-bubbles-enabled')) return '';
         if (actor.dragging) return 'grab';
+        if (actor._followTarget) return 'follow';
         if ((actor.petConfig?.type ?? this.settings.get_string('animal-type')) !== 'cat') return '';
         if (actor.state === 'sleep' || actor.state === 'sleep-start') return 'sleep';
         if (actor.state === 'dance') return 'dance';
         if (actor.state === 'chase') return 'chase';
         if (actor.state === 'special') return 'special';
-        if (actor._followTarget) return 'follow';
         if (actor._socialPartner) return 'social';
         if (this._musicPlaying) return 'music';
         const [x, y] = actor.get_position();
@@ -2229,7 +2229,9 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'walk' && this._target) {
             const dx = this._target.x - x;
-            const nextX = x + Math.sign(dx) * Math.min(WALK_SPEED, Math.abs(dx));
+            const mainEnergy = Math.max(0, Math.min(100, this.settings.get_int('energy-level'))) / 100;
+            const mainWalkSpeed = WALK_SPEED * (0.55 + mainEnergy * 0.9);
+            const nextX = x + Math.sign(dx) * Math.min(mainWalkSpeed, Math.abs(dx));
             const support = this._findSupport(nextX, y, monitor);
             if (!support) {
                 this._actor.set_position(nextX, y);
@@ -2237,7 +2239,7 @@ export default class PixelPawsExtension extends Extension {
             } else {
                 this._actor.set_position(nextX, support.top - FOOT_OFFSET);
                 if (dx) this._actor.facing = Math.sign(dx);
-                if (Math.abs(dx) <= WALK_SPEED) {
+                if (Math.abs(dx) <= mainWalkSpeed) {
                     this._actor.set_position(this._target.x, this._target.y);
                     this._target = null;
                     this._actor.state = 'idle';
@@ -2268,11 +2270,11 @@ export default class PixelPawsExtension extends Extension {
                 const idleChoice = Math.random();
                 const sleepy=this.settings.get_int('sleepy-level')/100;
                 const playful=this.settings.get_int('playful-level')/100;
-                if (idleChoice < 0.08 + sleepy * 0.62) {
+                if (idleChoice < 0.12 * (1 - sleepy)) {
                     this._actor.state = 'groom';
                     this._actor.frame = 0;
                     this._lastAction = now;
-                } else if (idleChoice < 0.08 + sleepy * 0.62 + (1 - sleepy) * 0.12) {
+                } else if (idleChoice < 0.12 * (1 - sleepy) + 0.08 + sleepy * 0.72) {
                     this._actor.state = 'sleep-start';
                     this._actor.frame = 0;
                     this._lastAction = now;
@@ -2332,7 +2334,8 @@ export default class PixelPawsExtension extends Extension {
             return;
         }
         const actors = (this._petActors ?? []).filter(actor => actor && !actor.destroyed &&
-            !actor.dragging && (actor.petConfig?.type ?? this.settings.get_string('animal-type')) === 'cat');
+            !actor.dragging && Number(actor.petConfig?.sleepy ?? this.settings.get_int('sleepy-level')) < 99 &&
+            (actor.petConfig?.type ?? this.settings.get_string('animal-type')) === 'cat');
 
         if (this._catSocial) {
             const social = this._catSocial;
@@ -2377,7 +2380,12 @@ export default class PixelPawsExtension extends Extension {
                     monitorA.height !== monitorB.height) continue;
                 const [bx, by] = b.get_position();
                 if (Math.hypot(ax - bx, ay - by) > 205 || Math.abs(ay - by) > 35) continue;
-                const kind = Math.random() < 0.62 ? 'play' : 'spar';
+                const extroA = Math.max(0, Math.min(100, Number(a.petConfig?.extroversion ?? this.settings.get_int('extroversion-level')))) / 100;
+                const extroB = Math.max(0, Math.min(100, Number(b.petConfig?.extroversion ?? this.settings.get_int('extroversion-level')))) / 100;
+                if (Math.random() > 0.08 + ((extroA + extroB) / 2) * 0.82) continue;
+                const playfulA = Math.max(0, Math.min(100, Number(a.petConfig?.playful ?? this.settings.get_int('playful-level')))) / 100;
+                const playfulB = Math.max(0, Math.min(100, Number(b.petConfig?.playful ?? this.settings.get_int('playful-level')))) / 100;
+                const kind = Math.random() < 0.25 + ((playfulA + playfulB) / 2) * 0.70 ? 'play' : 'spar';
                 a.state = kind; b.state = kind; a.frame = 0; b.frame = 0;
                 a._socialPartner = b; b._socialPartner = a;
                 this._catSocial = { a, b, kind, started: now, aX: ax, aY: ay, bX: bx, bY: by,
