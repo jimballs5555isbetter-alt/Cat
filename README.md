@@ -102,3 +102,6 @@ This pulls the latest GitHub version, copies the extension and compiles its sche
 This is an early project, not yet published or certified on extensions.gnome.org. Window frame rectangles and compositor stacking are still approximations; unusual decorations, multi-monitor layouts, Overview transitions and some overlapping-window arrangements need real-device testing. Cursor play is limited to the cat's current supported surface. Music detection checks active PipeWire/PulseAudio sink streams through `pactl`; it recognizes streams tagged as music or common music-player apps. Other audio may not trigger headphones, and a missing `pactl` simply disables that feature. 
 
 The 30 FPS value is a target update cadence, not a promise that every frame will render on time. The larger 120×96 cat, 63-skin art, body-shape settings, themed events, window climbing, Overview reactions, jumping, sleep timing and snowfall event need testing on the target GNOME session.
+
+- Thought bubbles use a crisp pixel-art style with monospaced pixel-like labels and square borders. Their messages react to dancing, chasing the cursor, social play, music, sleeping, and other cat states.
+- Cat roaming scores destinations using recent stops and nearby companion spacing, helping cats avoid repetitive routes and crowding.
