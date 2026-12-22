@@ -232,6 +232,12 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing, f
             cr.rotate(Math.sin(frame * 0.07) * 0.018);
             cr.translate(-12, -10);
         }
+    } else if (state === 'jump' || state === 'fall') {
+        const kick = Math.sin(frame * 0.72);
+        cr.translate(12, 13);
+        cr.rotate((facing >= 0 ? -1 : 1) * (0.10 + kick * 0.035));
+        cr.scale(1.08, 0.88 + Math.abs(kick) * 0.035);
+        cr.translate(-12, -13);
     } else if (type === 'dogs') {
         cr.translate(12, 10);
         cr.rotate(dragging ? struggle * 0.16 : (walking ? Math.sin(frame * 0.8) : idleWave) * 0.025);
@@ -972,7 +978,7 @@ class PixelCat extends St.DrawingArea {
                 x + SIZE > monitor.x + monitor.width ||
                 y + CAT_HEIGHT > monitor.y + monitor.height ||
                 walls.some(r => x < r.x + r.width && x + SIZE > r.x &&
-                    y < r.y + r.height && y + CAT_HEIGHT > r.y);
+                    y < r.y + r.height && y + FOOT_OFFSET > r.y);
             let [currentX, currentY] = this.get_position();
             const dx = wantedX - currentX, dy = wantedY - currentY;
             const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
@@ -1805,7 +1811,30 @@ export default class PixelPawsExtension extends Extension {
             }
         } else if (this._actor.state === 'chase') {
             const dx = pointerX - (x + SIZE / 2);
-            if (Math.abs(dx) < 24 || pointerDistance > CURSOR_NOTICE_DISTANCE + 70) {
+            const dy = pointerY - (y + FOOT_OFFSET / 2);
+            const currentSupport = this._findSupport(x, y, monitor);
+            if (currentSupport && dy < -22 && Math.abs(dx) < 270 &&
+                now > (this._cursorJumpCooldown ?? 0)) {
+                const candidates = platforms
+                    .filter(p => p.top < currentSupport.top - 12 &&
+                        currentSupport.top - p.top <= 180 &&
+                        pointerX >= p.x - 28 && pointerX <= p.right + 28)
+                    .map(p => ({
+                        x: Math.max(p.x, Math.min(p.right - SIZE, pointerX - SIZE / 2)),
+                        y: p.top - FOOT_OFFSET,
+                        score: Math.abs((p.x + p.right) / 2 - pointerX) +
+                            Math.abs((currentSupport.top - p.top) - Math.min(165, -dy)) * 1.4,
+                    }))
+                    .filter(t => t.x >= monitor.x && t.x + SIZE <= monitor.x + monitor.width);
+                candidates.sort((a, b) => a.score - b.score);
+                if (candidates.length) {
+                    this._cursorJumpCooldown = now + 1800000;
+                    this._startJump(candidates[0]);
+                } else {
+                    this._actor.state = 'idle';
+                    this._actor.frame = 0;
+                }
+            } else if (Math.abs(dx) < 24 || pointerDistance > CURSOR_NOTICE_DISTANCE + 70) {
                 this._actor.state = 'scratch';
                 this._actor.frame = 0;
             } else {
