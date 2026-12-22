@@ -17,5 +17,7 @@
     <key name="wander-enabled" type="b"><default>true</default><summary>Enable automatic wandering</summary><description>Allow the main companion to explore detected window-top perches.</description></key>
     <key name="window-love-enabled" type="b"><default>true</default><summary>Prefer window-top perches</summary><description>Prefer detected window tops and remain on them when possible.</description></key>
     <key name="cross-monitor-walking" type="b"><default>false</default><summary>Walk between connected monitors</summary><description>Allow pets to cross directly touching monitor edges when the monitors share vertical alignment and height.</description></key>
+    <key name="social-interactions-enabled" type="b"><default>true</default><summary>Cat social interactions</summary><description>Allow cats to approach each other for playful interactions.</description></key>
+    <key name="thought-bubbles-enabled" type="b"><default>true</default><summary>Cat thought bubbles</summary><description>Show curiosity and personality thought bubbles above cats.</description></key>
   </schema>
 </schemalist>
