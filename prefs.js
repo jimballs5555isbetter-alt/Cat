@@ -89,6 +89,13 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         page.add(fishGroup);
 
 
+        const addTraitSlider=(group,title,subtitle,value,onChange)=>{
+            const row=new Adw.ActionRow({title,subtitle});
+            const scale=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,0,100,5);
+            scale.set_value(Math.max(0,Math.min(100,value)));scale.set_size_request(170,-1);scale.set_draw_value(true);
+            scale.connect('value-changed',()=>onChange(Math.round(scale.get_value())));
+            row.add_suffix(scale);group.add(row);
+        };
         const petsGroup = new Adw.PreferencesGroup({
             title: 'Pet Equipment',
             description: 'Equip up to seven companions. The main companion uses Appearance above; slots 2–7 have independent species and designs.',
@@ -104,8 +111,9 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             const typeRow = new Adw.ComboRow({ title: 'Species', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(initial.type)) });
             const breedChoices = type => type === 'cat' ? SKINS : (SPECIES_SKINS[type] || []);
             const breedRow = new Adw.ComboRow({ title: 'Species design', model: Gtk.StringList.new(breedChoices(initial.type)), selected: Math.max(0, Math.min(initial.skin || 0, breedChoices(initial.type).length - 1)) });
+            const traits={playful:Number(initial.playful??50),sleepy:Number(initial.sleepy??50),energy:Number(initial.energy??50),extroversion:Number(initial.extroversion??50)};
             const updatePet = () => {
-                const cfg = { id, enabled: enabledRow.active, type: SPECIES[typeRow.selected] || 'cat', skin: breedRow.selected, fatness: 'average' };
+                const cfg = { id, enabled: enabledRow.active, type: SPECIES[typeRow.selected] || 'cat', skin: breedRow.selected, fatness: 'average', ...traits };
                 const old = petConfigs.findIndex(p => p.id === id);
                 if (old >= 0) petConfigs[old] = cfg; else petConfigs.push(cfg);
                 slotGroup.subtitle = cfg.enabled ? (SPECIES_LABELS[typeRow.selected] + ' · ' + breedChoices(cfg.type)[cfg.skin]) : 'Empty';
@@ -119,9 +127,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             });
             breedRow.connect('notify::selected', updatePet);
             enabledRow.connect('notify::active', updatePet);
-            slotGroup.add_row(enabledRow);
-            slotGroup.add_row(typeRow);
-            slotGroup.add_row(breedRow);
+            slotGroup.add_row(enabledRow);slotGroup.add_row(typeRow);slotGroup.add_row(breedRow);
+            addTraitSlider(slotGroup,'Playfulness','How often this pet chooses playful actions.',traits.playful,v=>{traits.playful=v;updatePet();});
+            addTraitSlider(slotGroup,'Sleepiness','How often this pet prefers resting.',traits.sleepy,v=>{traits.sleepy=v;updatePet();});
+            addTraitSlider(slotGroup,'Energy','How quickly this pet moves.',traits.energy,v=>{traits.energy=v;updatePet();});
+            addTraitSlider(slotGroup,'Extroversion','Higher values make this pet more socially curious.',traits.extroversion,v=>{traits.extroversion=v;updatePet();});
             petsGroup.add(slotGroup);
         }
         page.add(petsGroup);
@@ -173,9 +183,16 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         behaviour.add(thoughts);
         page.add(behaviour);
 
+        const personality=new Adw.PreferencesGroup({title:'Personality',description:'Tune the main pet’s temperament.'});
+        addTraitSlider(personality,'Playfulness','How often your pet dances and chooses playful behaviour.',settings.get_int('playful-level'),v=>settings.set_int('playful-level',v));
+        addTraitSlider(personality,'Sleepiness','How often it naps and how long it rests.',settings.get_int('sleepy-level'),v=>settings.set_int('sleepy-level',v));
+        addTraitSlider(personality,'Energy','Movement speed and activity level.',settings.get_int('energy-level'),v=>settings.set_int('energy-level',v));
+        addTraitSlider(personality,'Extroversion','Higher values encourage social curiosity; lower values are more reserved.',settings.get_int('extroversion-level'),v=>settings.set_int('extroversion-level',v));
+        page.add(personality);
+
         const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });
         controls.add(new Adw.ActionRow({
-            title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a snack or a special skin-themed treat.',
+            title: 'Pet your companion', subtitle: 'A quick left-click pets them. Move the pointer while pressed to drag them. Right-click drops a snack or special treat.',
         }));
         controls.add(new Adw.ActionRow({
             title: 'Enable or disable Pixel Pets', subtitle: 'Use the switch in GNOME Extensions. Disabling removes all companions and stops the extension.',
