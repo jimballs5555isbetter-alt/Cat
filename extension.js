@@ -943,6 +943,7 @@ class PixelCat extends St.DrawingArea {
             this.dragTargetY = py0 - this.dragOffsetY;
             this.set_position(this.dragTargetX, this.dragTargetY);
             if (!this.petConfig) this.extension._positionThoughtBubble();
+            else this.extension._positionExtraPetBubble(this);
         } else {
             const [cx] = this.get_transformed_position();
             this.facing = px0 >= cx + SIZE / 2 ? 1 : -1;
@@ -959,6 +960,7 @@ class PixelCat extends St.DrawingArea {
             this.frame = 0;
             this._petTargetX = null;
             this._petNextAction = GLib.get_monotonic_time() + 1200000;
+            this.extension._updateExtraPetBubble(this);
         } else {
             this.extension.savePosition();
             this.extension.beginIdle();
@@ -1030,6 +1032,11 @@ export default class PixelPawsExtension extends Extension {
 
     _loadEquippedPets() {
         for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
+        for (const bubble of this._extraPetBubbles ?? []) {
+            Main.layoutManager.removeChrome(bubble);
+            bubble.destroy();
+        }
+        this._extraPetBubbles = [];
         this._extraPets = [];
         let pets = [];
         try { pets = JSON.parse(this.settings.get_string('pets-config') || '[]'); } catch (_) {}
@@ -1044,6 +1051,9 @@ export default class PixelPawsExtension extends Extension {
             Main.layoutManager.addChrome(actor, { affectsStruts: false, trackFullscreen: false });
             this._extraPets.push(actor);
             this._petActors.push(actor);
+            const bubble = new ThoughtBubble();
+            Main.layoutManager.addChrome(bubble, { affectsStruts: false, trackFullscreen: false });
+            this._extraPetBubbles.push(bubble);
         });
     }
 
@@ -1051,6 +1061,11 @@ export default class PixelPawsExtension extends Extension {
         if (this._timer) GLib.source_remove(this._timer);
         for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
         this._extraPets = [];
+        for (const bubble of this._extraPetBubbles ?? []) {
+            Main.layoutManager.removeChrome(bubble);
+            bubble.destroy();
+        }
+        this._extraPetBubbles = [];
         this._petActors = [];
         if (this._musicPoll) GLib.source_remove(this._musicPoll);
         if (this._skinChanged) this.settings.disconnect(this._skinChanged);
@@ -1081,7 +1096,22 @@ export default class PixelPawsExtension extends Extension {
         if (!this._actor || !this._thoughtBubble) return;
         const [x,y] = this._actor.get_position();
         this._thoughtBubble.set_position(x + SIZE / 2 - 58, y - 48);
+    }
 
+    _positionExtraPetBubble(pet) {
+        const index = (this._extraPets ?? []).indexOf(pet);
+        const bubble = this._extraPetBubbles?.[index];
+        if (!bubble) return;
+        const [x, y] = pet.get_position();
+        bubble.set_position(x + SIZE / 2 - 58, y - 48);
+    }
+
+    _updateExtraPetBubble(pet) {
+        const index = (this._extraPets ?? []).indexOf(pet);
+        const bubble = this._extraPetBubbles?.[index];
+        if (!bubble) return;
+        bubble.setKind(pet.dragging ? 'grab' : '');
+        this._positionExtraPetBubble(pet);
     }
 
     _pollMusic() {
@@ -1390,6 +1420,7 @@ export default class PixelPawsExtension extends Extension {
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
                 }
             }
+            this._updateExtraPetBubble(pet);
             pet.queue_repaint();
         }
         if (!this._actor) return GLib.SOURCE_REMOVE;
