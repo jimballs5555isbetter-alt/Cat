@@ -48,6 +48,54 @@ bash install.sh
 ```
 Log out and back in, open **Extensions**, and enable **Pixel Pets**.
 
+## Install on Windows 10 / 11 (early preview)
+
+The Windows version is a separate app. It does not replace or modify the Linux GNOME extension.
+
+### 1. Install the .NET 8 SDK
+Download and install the **.NET 8 SDK for Windows** from:
+https://dotnet.microsoft.com/en-us/download/dotnet/8.0
+
+Choose the Windows x64 installer if you use a typical 64-bit PC.
+
+### 2. Download Pixel Pets
+1. Open the [Pixel Pets repository](https://github.com/jimballs5555isbetter-alt/Cat/tree/animal-types-v1).
+2. Select **Code** → **Download ZIP**.
+3. Extract the ZIP file somewhere easy to find, such as your Desktop.
+
+Alternatively, if Git is installed, open PowerShell and run:
+
+```powershell
+git clone -b animal-types-v1 https://github.com/jimballs5555isbetter-alt/Cat.git
+```
+
+### 3. Launch Pixel Pets
+1. Open the extracted `Cat` folder.
+2. Open the `windows` folder inside it.
+3. Click the folder address bar, type `powershell`, and press Enter.
+4. In PowerShell, run:
+
+```powershell
+dotnet run
+```
+
+The Pixel Pets Settings window should open. Select **Show desktop pet** to display the prototype desktop companion.
+
+### 4. Build a standalone app (optional)
+To publish a self-contained Windows build, run this in the same PowerShell window:
+
+```powershell
+dotnet publish .\\PixelPets.Windows.csproj -c Release -r win-x64 --self-contained true
+```
+
+When publishing finishes, look in:
+
+```text
+bin\\Release\\net8.0-windows\\win-x64\\publish\\
+```
+
+**Windows preview status:** This is an early prototype. It currently has a basic desktop pet overlay and starter settings window. The full Linux pet designs, species, animation system, saved settings, and a normal Windows installer are not implemented yet. A finished installer is not available at this stage.
+
 ## Update
 From the cloned repository directory:
 ```bash
