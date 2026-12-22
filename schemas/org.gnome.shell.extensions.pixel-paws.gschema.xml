@@ -19,5 +19,9 @@
     <key name="cross-monitor-walking" type="b"><default>false</default><summary>Walk between connected monitors</summary><description>Allow pets to cross directly touching monitor edges when the monitors share vertical alignment and height.</description></key>
     <key name="social-interactions-enabled" type="b"><default>true</default><summary>Cat social interactions</summary><description>Allow cats to approach each other for playful interactions.</description></key>
     <key name="thought-bubbles-enabled" type="b"><default>true</default><summary>Cat thought bubbles</summary><description>Show curiosity and personality thought bubbles above cats.</description></key>
+    <key name="playful-level" type="i"><default>50</default><range min="0" max="100"/><summary>Main pet playfulness</summary><description>Controls how often the main pet chooses playful behaviour.</description></key>
+    <key name="sleepy-level" type="i"><default>50</default><range min="0" max="100"/><summary>Main pet sleepiness</summary><description>Controls nap frequency and duration.</description></key>
+    <key name="energy-level" type="i"><default>50</default><range min="0" max="100"/><summary>Main pet energy</summary><description>Controls activity and movement energy.</description></key>
+    <key name="extroversion-level" type="i"><default>50</default><range min="0" max="100"/><summary>Main pet extroversion</summary><description>Controls social curiosity.</description></key>
   </schema>
 </schemalist>
