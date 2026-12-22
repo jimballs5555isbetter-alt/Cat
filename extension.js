@@ -935,7 +935,7 @@ class ThoughtBubble extends St.BoxLayout {
         if (!kind) return;
 
         const labels = {
-            music: '♪ MUSIC', sleep: 'Z Z Z', grab: '!!!', curious: '???',
+            music: '♪ MUSIC', sleep: 'Z Z Z', grab: '!!!', curious: '???', follow: 'FOLLOW!',
             love: '<3', play: 'PLAY?', idea: '?!', hungry: 'YUM?',
             groom: 'CLEAN!', dance: 'DANCE!', chase: 'FOLLOW!',
             social: 'FRIEND!', special: 'WOW!'
@@ -1180,7 +1180,7 @@ export default class PixelPawsExtension extends Extension {
         equipped.forEach((pet, index) => {
             const id = Number(pet.id);
             const type = ['cat','dogs','mushrooms','hamsters','fish'].includes(pet.type) ? pet.type : 'cat';
-            const actor = new PixelCat(this, { id, type, skin: Math.max(0, Number(pet.skin) || 0), fatness: ['skinny','average','fat'].includes(pet.fatness) ? pet.fatness : 'average' });
+            const actor = new PixelCat(this, { id, type, skin: Math.max(0, Number(pet.skin) || 0), fatness: ['skinny','average','fat'].includes(pet.fatness) ? pet.fatness : 'average', playful: Math.max(0, Math.min(100, Number(pet.playful ?? 50))), sleepy: Math.max(0, Math.min(100, Number(pet.sleepy ?? 50))), energy: Math.max(0, Math.min(100, Number(pet.energy ?? 50))), extroversion: Math.max(0, Math.min(100, Number(pet.extroversion ?? 50))) });
             const col = index % 4;
             const row = Math.floor(index / 4);
             const fallback = [monitor.x + 24 + col * (SIZE + 18),
@@ -1258,6 +1258,7 @@ export default class PixelPawsExtension extends Extension {
         if (actor.state === 'dance') return 'dance';
         if (actor.state === 'chase') return 'chase';
         if (actor.state === 'special') return 'special';
+        if (actor._followTarget) return 'follow';
         if (actor._socialPartner) return 'social';
         if (this._musicPlaying) return 'music';
         const [x, y] = actor.get_position();
@@ -1688,7 +1689,28 @@ export default class PixelPawsExtension extends Extension {
                         pet._petNextAction = petNow + 1800000;
                     }
                     pet.set_position(Math.round(px), Math.round(py));
+                } else if (pet.state === 'follow') {
+                    const leader = pet._followTarget;
+                    if (!leader || leader.destroyed || leader.dragging || leader === pet) {
+                        pet._followTarget = null; pet.state = 'idle'; pet.frame = 0;
+                    } else {
+                        const [lx, ly] = leader.get_position();
+                        const leaderMonitor = Main.layoutManager.findMonitorForActor(leader);
+                        const sameMonitor = leaderMonitor && monitor.x === leaderMonitor.x && monitor.y === leaderMonitor.y;
+                        const leaderSupport = sameMonitor ? platforms.find(p => lx + SIZE / 2 >= p.x + 2 && lx + SIZE / 2 <= p.right - 2 && Math.abs(ly + FOOT_OFFSET - p.top) <= 8) : null;
+                        const mySupport = platforms.find(p => px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 && Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                        if (!leaderSupport || !mySupport || leaderSupport.top !== mySupport.top) {
+                            pet._followTarget = null; pet.state = 'idle'; pet.frame = 0;
+                        } else if (Math.abs(lx - px) > 82) {
+                            pet._petTargetX = lx + (px < lx ? -82 : 82);
+                            pet.state = 'walk'; pet.frame = 0;
+                        }
+                    }
                 } else if (pet.state === 'walk' && pet._petTargetX !== null) {
+                    if (pet._followTarget && !pet._followTarget.destroyed) {
+                        const [leaderX] = pet._followTarget.get_position();
+                        pet._petTargetX = leaderX + (px < leaderX ? -82 : 82);
+                    }
                     const dx = pet._petTargetX - px;
                     const energy=Math.max(0,Math.min(100,Number(pet.petConfig?.energy??50)))/100;
                     const step = Math.sign(dx) * Math.min(0.65+energy*1.35, Math.abs(dx));
@@ -1703,7 +1725,7 @@ export default class PixelPawsExtension extends Extension {
                         pet.set_position(Math.round(px), Math.round(py));
                         if (Math.abs(dx) <= 1.5) {
                             pet._petTargetX = null;
-                            pet.state = 'idle';
+                            pet.state = pet._followTarget ? 'follow' : 'idle';
                             pet.frame = 0;
                             pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
                         }
@@ -1760,11 +1782,25 @@ export default class PixelPawsExtension extends Extension {
                     } else if (pet.state === 'land' && pet.frame >= 5) {
                         pet.state = 'idle'; pet.frame = 0; pet._petNextAction = petNow + 700000;
                     } else if (pet.state === 'idle' && !pet.hovered &&
-                        petNow - pet._petAwakeSince >= 120000000 * (1.5 - Math.max(0,Math.min(100,Number(pet.petConfig?.sleepy??50)))/100)) {
+                        petNow - pet._petAwakeSince >= (240 - Math.max(0,Math.min(100,Number(pet.petConfig?.sleepy??50))) * 2.4) * 1000000) {
                         pet.state = 'sleep-start'; pet.frame = 0;
-                        pet._petTargetX = null; pet._petJump = null;
+                        pet._petTargetX = null; pet._petJump = null; pet._followTarget = null;
                     } else if (pet.state === 'idle' && petNow >= (pet._petNextAction ?? 0) && !pet.hovered) {
                         const petPlayfulness=Math.max(0,Math.min(100,Number(pet.petConfig?.playful??50)))/100;
+                        const petSleepiness=Math.max(0,Math.min(100,Number(pet.petConfig?.sleepy??50)))/100;
+                        const petExtroversion=Math.max(0,Math.min(100,Number(pet.petConfig?.extroversion??50)))/100;
+                        if (petSleepiness >= 0.99) { pet.state = 'sleep-start'; pet.frame = 0; pet._followTarget = null; continue; }
+                        const followCandidates = (this._petActors ?? []).filter(other => other !== pet && !other.destroyed && !other.dragging && other.petConfig?.type !== 'fish');
+                        if (followCandidates.length && Math.random() < 0.025 + petExtroversion * 0.30) {
+                            const target = followCandidates[Math.floor(Math.random() * followCandidates.length)];
+                            const [tx, ty] = target.get_position();
+                            const targetMonitor = Main.layoutManager.findMonitorForActor(target);
+                            const targetPlatform = targetMonitor && targetMonitor.x === monitor.x && targetMonitor.y === monitor.y ? this._platforms(targetMonitor).find(p => tx + SIZE / 2 >= p.x + 2 && tx + SIZE / 2 <= p.right - 2 && Math.abs(ty + FOOT_OFFSET - p.top) <= 8) : null;
+                            const myPlatform = platforms.find(p => px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 && Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                            if (targetPlatform && myPlatform && targetPlatform.top === myPlatform.top && Math.abs(tx - px) > 85) {
+                                pet._followTarget = target; pet.state = 'follow'; pet.frame = 0; pet._petNextAction = petNow + 5000000; continue;
+                            }
+                        }
                         if (pet.petConfig?.type === 'cat' && Math.random() < 0.03+petPlayfulness*0.14) {
                             pet._danceStyle = Math.floor(Math.random() * 10);
                             pet.state = 'dance'; pet.frame = 0;
@@ -1860,6 +1896,8 @@ export default class PixelPawsExtension extends Extension {
                         Math.abs(py + FOOT_OFFSET - p.top) <= 8);
                     if (!sleepSupport) {
                         pet.state = 'fall'; pet.frame = 0; pet._petFallVelocity = 0;
+                    } else if (Number(pet.petConfig?.sleepy ?? 50) >= 99) {
+                        pet._petNextAction = petNow + 600000000;
                     } else if (petNow >= pet._petNextAction) {
                         pet.state = 'wake'; pet.frame = 0;
                         pet._petAwakeSince = petNow;
@@ -2176,7 +2214,9 @@ export default class PixelPawsExtension extends Extension {
         } else if (this._actor.state === 'sleep-start') {
             if(this._actor.frame>=24){this._actor.state='sleep';this._actor.frame=0;}
         } else if (this._actor.state === 'sleep') {
-            if (!this._findSupport(x, y, monitor)) {
+            if (this.settings.get_int('sleepy-level') >= 99 && this._findSupport(x, y, monitor)) {
+                this._sleepUntil = now + 600000000;
+            } else if (!this._findSupport(x, y, monitor)) {
                 this._actor.state = 'fall';
                 this._actor.frame = 0;
                 this._fallVelocity = 0;
@@ -2210,6 +2250,9 @@ export default class PixelPawsExtension extends Extension {
             // the cat suspended in mid-air.
             if (!this._findSupport(x, y, monitor)) {
                 this._startFall();
+            } else if (sleepyLevel >= 99) {
+                this._actor.state = 'sleep-start'; this._actor.frame = 0;
+                this._target = null; this._sleepUntil = now + 600000000;
             } else if (this.settings.get_boolean('wander-enabled') &&
                 idleFor > (9 - this.settings.get_int('energy-level') / 100 * 4) + Math.random() * 8) {
                 const climb=this._findClimbableSide(x,y,monitor);
@@ -2225,11 +2268,11 @@ export default class PixelPawsExtension extends Extension {
                 const idleChoice = Math.random();
                 const sleepy=this.settings.get_int('sleepy-level')/100;
                 const playful=this.settings.get_int('playful-level')/100;
-                if (idleChoice < 0.18) {
+                if (idleChoice < 0.08 + sleepy * 0.62) {
                     this._actor.state = 'groom';
                     this._actor.frame = 0;
                     this._lastAction = now;
-                } else if (idleChoice < 0.38+sleepy*0.34) {
+                } else if (idleChoice < 0.08 + sleepy * 0.62 + (1 - sleepy) * 0.12) {
                     this._actor.state = 'sleep-start';
                     this._actor.frame = 0;
                     this._lastAction = now;
