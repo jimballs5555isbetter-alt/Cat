@@ -960,7 +960,6 @@ class PixelCat extends St.DrawingArea {
         const [ok, localX, localY] = this.transform_stage_point(px0, py0);
         this.grabPoint = ok ? { x: localX / SIZE * GRID, y: localY / CAT_HEIGHT * GRID_HEIGHT } : { x: GRID / 2, y: GRID / 2 };
         if (this.state === 'sleep' || this.state === 'sleep-start') this.extension._sleepUntil = 0;
-        this._dragMonitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
         this.dragging = true;
         this.dragTargetX = ax;
         this.dragTargetY = ay;
@@ -976,21 +975,21 @@ class PixelCat extends St.DrawingArea {
         if (this.dragging) {
             const wantedX = px0 - this.dragOffsetX;
             const wantedY = py0 - this.dragOffsetY;
-            // Keep the monitor captured at mouse-down for the entire drag.
-            // Otherwise findMonitorForActor can switch monitors mid-drag and let
-            // the pet follow the pointer across a display boundary.
-            const monitor = this._dragMonitor ?? Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+            // Dragging is allowed across the complete virtual desktop.
+            // AI movement remains confined to the monitor where the pet is released.
+            const monitors = Main.layoutManager.monitors;
+            const left = Math.min(...monitors.map(m => m.x));
+            const top = Math.min(...monitors.map(m => m.y));
+            const right = Math.max(...monitors.map(m => m.x + m.width));
+            const bottom = Math.max(...monitors.map(m => m.y + m.height));
             const ws = global.workspace_manager.get_active_workspace();
             const walls = global.get_window_actors()
                 .filter(a => a.meta_window && !a.meta_window.minimized &&
                     a.meta_window.get_workspace() === ws && actorVisible(a))
                 .map(a => a.meta_window.get_frame_rect())
-                .filter(r => r.width > 40 && r.height > 40 &&
-                    r.x < monitor.x + monitor.width && r.x + r.width > monitor.x &&
-                    r.y < monitor.y + monitor.height && r.y + r.height > monitor.y);
-            const blocked = (x, y) => x < monitor.x || y < monitor.y ||
-                x + SIZE > monitor.x + monitor.width ||
-                y + CAT_HEIGHT > monitor.y + monitor.height ||
+                .filter(r => r.width > 40 && r.height > 40);
+            const blocked = (x, y) => x < left || y < top ||
+                x + SIZE > right || y + CAT_HEIGHT > bottom ||
                 walls.some(r => x < r.x + r.width && x + SIZE > r.x &&
                     y < r.y + r.height && y + FOOT_OFFSET > r.y);
             let [currentX, currentY] = this.get_position();
@@ -1018,6 +1017,7 @@ class PixelCat extends St.DrawingArea {
         if (!this.dragging) return Clutter.EVENT_PROPAGATE;
         this.dragging = false;
         this._dragMonitor = null;
+        this._movementMonitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
         this.state = 'idle';
         if (this.petConfig) {
             this.state = 'idle';
@@ -1727,7 +1727,7 @@ export default class PixelPawsExtension extends Extension {
             this._lastMusicThought = now;
         }
         let [x, y] = this._actor.get_position();
-        const monitor = Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor;
+        const monitor = this._actor._movementMonitor ??= (Main.layoutManager.findMonitorForActor(this._actor) ?? Main.layoutManager.primaryMonitor);
         const platforms = this._platforms(monitor);
         const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
 
