@@ -882,9 +882,12 @@ class PixelCat extends St.DrawingArea {
         this.connect('repaint', area => {
             const cr = area.get_context();
             const [width, height] = area.get_surface_size();
-            const type=this.extension.settings.get_string('animal-type');
-            if(type==='cat') drawCat(cr,width,height,this.state,this.frame,this.extension.settings.get_int('skin'),this.facing,this.jumpProgress,this.grabPoint,this.extension._musicPlaying,this.extension.settings.get_string('fatness'),this.extension._snowStage??'');
-            else drawOtherAnimal(cr,width,height,this.state,this.frame,type,this.extension.settings.get_int('skin'),this.facing, type === 'fish' ? {
+            const cfg = this.petConfig;
+            const type = cfg?.type ?? this.extension.settings.get_string('animal-type');
+            const skin = cfg?.skin ?? this.extension.settings.get_int('skin');
+            const fatness = cfg?.fatness ?? this.extension.settings.get_string('fatness');
+            if(type==='cat') drawCat(cr,width,height,this.state,this.frame,skin,this.facing,this.jumpProgress,this.grabPoint,this.extension._musicPlaying,fatness,this.extension._snowStage??'');
+            else drawOtherAnimal(cr,width,height,this.state,this.frame,type,skin,this.facing, type === 'fish' ? {
                 primary: this.extension.settings.get_string('fish-primary-color'),
                 secondary: this.extension.settings.get_string('fish-secondary-color'),
                 tertiary: this.extension.settings.get_string('fish-tertiary-color'),
@@ -959,6 +962,9 @@ export default class PixelPawsExtension extends Extension {
         this._snowEventUntil = 0;
         this._lastSnowCheck = this._lastAction;
         this._actor = new PixelCat(this);
+        this._petActors = [this._actor];
+        this._extraPets = [];
+        this._loadEquippedPets();
         this._thoughtBubble = new ThoughtBubble();
         Main.layoutManager.addChrome(this._thoughtBubble, { affectsStruts: false, trackFullscreen: false });
         this._thoughtUntil = 0;
@@ -979,6 +985,7 @@ export default class PixelPawsExtension extends Extension {
         this._positionThoughtBubble();
         this._skinChanged = this.settings.connect('changed::skin', () => this._actor?.queue_repaint());
         this._animalTypeChanged = this.settings.connect('changed::animal-type', () => this._actor?.queue_repaint());
+        this._petsConfigChanged = this.settings.connect('changed::pets-config', () => this._loadEquippedPets());
         this._animationChanged = this.settings.connect('changed::animations-enabled', () => {
             if (!this.settings.get_boolean('animations-enabled')) {
                 this._actor.state = 'idle';
@@ -1007,11 +1014,34 @@ export default class PixelPawsExtension extends Extension {
         });
     }
 
+    _loadEquippedPets() {
+        for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
+        this._extraPets = [];
+        let pets = [];
+        try { pets = JSON.parse(this.settings.get_string('pets-config') || '[]'); } catch (_) {}
+        const monitor = Main.layoutManager.primaryMonitor;
+        const equipped = pets.filter(p => p && p.enabled && p.id >= 2 && p.id <= 7).slice(0, 6);
+        equipped.forEach((pet, index) => {
+            const type = ['cat','dogs','mushrooms','hamsters','fish'].includes(pet.type) ? pet.type : 'cat';
+            const actor = new PixelCat(this, { id: pet.id, type, skin: Math.max(0, Number(pet.skin) || 0), fatness: ['skinny','average','fat'].includes(pet.fatness) ? pet.fatness : 'average' });
+            const col = index % 4;
+            const row = Math.floor(index / 4);
+            actor.set_position(monitor.x + 24 + col * (SIZE + 18), monitor.y + monitor.height - CAT_HEIGHT - 16 - row * (CAT_HEIGHT + 12));
+            Main.layoutManager.addChrome(actor, { affectsStruts: false, trackFullscreen: false });
+            this._extraPets.push(actor);
+            this._petActors.push(actor);
+        });
+    }
+
     disable() {
         if (this._timer) GLib.source_remove(this._timer);
+        for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
+        this._extraPets = [];
+        this._petActors = [];
         if (this._musicPoll) GLib.source_remove(this._musicPoll);
         if (this._skinChanged) this.settings.disconnect(this._skinChanged);
         if (this._animalTypeChanged) this.settings.disconnect(this._animalTypeChanged);
+        if (this._petsConfigChanged) this.settings.disconnect(this._petsConfigChanged);
         if (this._animationChanged) this.settings.disconnect(this._animationChanged);
         if (this._windowSignal) global.display.disconnect(this._windowSignal);
         if (this._workspaceSignal) global.workspace_manager.disconnect(this._workspaceSignal);
