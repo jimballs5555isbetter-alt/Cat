@@ -1307,8 +1307,9 @@ export default class PixelPawsExtension extends Extension {
         const petNow = GLib.get_monotonic_time();
         const companionMonitor = Main.layoutManager.primaryMonitor;
         for (const pet of this._extraPets ?? []) {
+            // Keep the grab animation moving even while the pointer is holding the pet.
+            pet.frame++;
             if (!pet.dragging) {
-                pet.frame++;
                 let [px, py] = pet.get_position();
 
                 // Equipped fish use the same free-swimming physics as the main fish.
@@ -1404,13 +1405,13 @@ export default class PixelPawsExtension extends Extension {
                         pet._petFallVelocity = 0;
                         pet.state = 'land';
                         pet.frame = 0;
-                        pet._petNextAction = petNow + 900000;
+                        pet._petNextAction = petNow + (landing.window ? 45000000 : 1800000);
                     } else if (py >= floor) {
                         py = floor;
                         pet._petFallVelocity = 0;
                         pet.state = 'land';
                         pet.frame = 0;
-                        pet._petNextAction = petNow + 900000;
+                        pet._petNextAction = petNow + 1800000;
                     }
                     pet.set_position(Math.round(px), Math.round(py));
                 } else if (pet.state === 'walk' && pet._petTargetX !== null) {
@@ -1449,16 +1450,56 @@ export default class PixelPawsExtension extends Extension {
                         pet.state = 'idle';
                         pet.frame = 0;
                     } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
-                        const perch = this._chooseDestination(px, py, monitor);
-                        if (perch && Math.abs(perch.x - px) > 18 &&
-                            Math.abs(perch.y - py) < 8) {
-                            pet._petTargetX = perch.x;
-                            pet.state = 'walk';
+                        // A window roof is a safe perch: settle there and stay put.
+                        // On the desktop floor, roam to a random point while keeping
+                        // a comfortable gap from every other companion.
+                        if (support?.window) {
+                            pet.state = 'sleep-start';
                             pet.frame = 0;
+                            pet._petTargetX = null;
+                            pet._petNextAction = petNow + (45 + Math.random() * 90) * 1000000;
+                        } else if (support) {
+                            const others = (this._petActors ?? [])
+                                .filter(other => other !== pet && !other.dragging)
+                                .map(other => {
+                                    const [ox, oy] = other.get_position();
+                                    return { x: ox, y: oy };
+                                })
+                                .filter(other => Math.abs(other.y - py) < CAT_HEIGHT + 18);
+                            const minX = support.x + 8;
+                            const maxX = support.right - SIZE - 8;
+                            const candidates = [];
+                            for (let n = 0; n < 18; n++) {
+                                const candidate = minX + Math.random() * Math.max(1, maxX - minX);
+                                if (Math.abs(candidate - px) < 70) continue;
+                                if (others.some(other => Math.abs((candidate + SIZE / 2) - (other.x + SIZE / 2)) < SIZE + 48))
+                                    continue;
+                                candidates.push(candidate);
+                            }
+                            if (candidates.length) {
+                                pet._petTargetX = candidates[Math.floor(Math.random() * candidates.length)];
+                                pet.state = 'walk';
+                                pet.frame = 0;
+                            } else {
+                                pet.state = Math.random() < 0.55 ? 'sleep-start' : 'groom';
+                                pet.frame = 0;
+                                pet._petNextAction = petNow + (12 + Math.random() * 24) * 1000000;
+                            }
+                        }
+                    } else if (pet.state === 'sleep-start' && pet.frame >= 24) {
+                        pet.state = 'sleep';
+                        pet.frame = 0;
+                        pet._petNextAction = petNow + (35 + Math.random() * 75) * 1000000;
+                    } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
+                        const currentSupport = platforms.find(p =>
+                            px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
+                            Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                        if (currentSupport?.window) {
+                            pet._petNextAction = petNow + (60 + Math.random() * 90) * 1000000;
                         } else {
-                            pet.state = Math.random() < 0.25 ? 'groom' : 'idle';
+                            pet.state = 'idle';
                             pet.frame = 0;
-                            pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                            pet._petNextAction = petNow + 100000;
                         }
                     }
                 } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
