@@ -341,20 +341,101 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         rows([[6,9],[15,18]], 0, 17, ink);
         rows([[7,9],[15,17]], 0, 18, body);
     } else {
-        // Side-view fish with a clear tail, body, top/bottom fins and gill.
-        rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18],[14,16]], 0, 5, ink);
-        rows([[14,16],[12,18],[4,20],[2,21],[1,21],[2,21],[4,20],[12,18]], 0, 4, body);
-        // Tail fork.
-        rows([[2,5],[3,6],[4,6],[3,6],[2,5]], 0, 7, ink);
-        rows([[3,5],[4,6],[5,6],[4,6]], 0, 7, shadow);
-        // Fins.
-        rows([[11,14],[10,15],[11,14]], 0, 2, shadow);
-        rows([[11,14],[10,15],[11,14]], 0, 13, shadow);
-        // Face, gill and scales.
-        pixel(17, 7, ink); pixel(18, 7, white);
-        rows([[12,13],[12,13],[12,13]], 0, 7, shadow);
-        pixel(10, 7, cream); pixel(10, 8, cream);
-        pixel(7, 7, cream); pixel(8, 8, cream);
+        // Twenty hand-drawn species silhouettes. Shape, fins and markings change
+        // independently of the selected palette colour.
+        const species = index % 20;
+        const outline = (shape, y, color = ink) => rows(shape, 0, y, color);
+        const bodyShape = [
+            [[13,16],[8,19],[4,20],[2,20],[1,19],[2,20],[4,20],[8,19],[13,16]],
+            [[12,17],[7,20],[3,20],[1,18],[2,17],[5,19],[10,19],[15,17]],
+            [[10,14],[6,18],[4,19],[3,18],[4,15],[7,13],[10,13],[13,15],[15,18],[13,19],[10,18]],
+            [[13,16],[8,20],[3,21],[1,20],[2,18],[5,17],[9,17],[13,18],[16,16]],
+            [[13,17],[8,20],[4,20],[2,18],[3,16],[7,15],[12,15],[17,16],[20,18]],
+            [[14,17],[8,20],[3,20],[1,18],[3,16],[8,15],[14,15],[19,17],[21,19]],
+            [[8,16],[6,18],[7,20],[10,19],[12,16],[14,13],[16,10],[17,7],[15,5],[13,7],[13,11],[10,14]],
+            [[13,16],[8,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]],
+            [[12,16],[7,19],[3,19],[2,17],[4,15],[8,14],[12,14],[16,15],[18,17]],
+            [[13,16],[8,20],[3,21],[1,19],[3,17],[8,16],[13,16],[18,17],[21,19]],
+            [[13,17],[8,20],[4,20],[2,18],[3,16],[7,15],[13,15],[18,16],[21,18]],
+            [[12,17],[7,20],[3,20],[1,18],[3,16],[7,15],[12,15],[17,16],[20,18]],
+            [[11,16],[7,19],[3,20],[1,18],[3,15],[7,13],[12,13],[17,15],[19,18]],
+            [[13,16],[8,20],[4,20],[2,18],[4,16],[8,15],[13,15],[18,16],[20,18]],
+            [[13,16],[8,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]],
+            [[11,15],[8,18],[6,20],[8,21],[12,20],[15,17],[17,14],[15,12],[11,13]],
+            [[10,14],[7,17],[5,19],[3,20],[2,19],[4,18],[7,16],[10,14],[14,13],[17,14],[19,16],[21,18]],
+            [[8,17],[5,19],[3,18],[4,15],[8,13],[13,13],[17,15],[18,18],[14,20],[9,20]],
+            [[13,16],[8,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]],
+            [[12,17],[7,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]]
+        ];
+        const shape = bodyShape[species];
+        outline(shape, species === 6 ? 0 : 4, ink);
+        outline(shape, species === 6 ? 0 : 3, body);
+        // Species-specific silhouettes and appendages.
+        switch (species) {
+        case 0: // Clownfish: bold vertical bands.
+            rows([[5,6],[5,6],[5,6],[5,6]],0,6,cream); rows([[11,12],[11,12],[11,12],[11,12]],0,6,cream);
+            rows([[10,14],[9,15]],0,1,shadow); break;
+        case 1: // Blue tang: narrow crescent tail and swept dorsal fin.
+            rows([[4,8],[3,7],[4,6]],0,1,ink); rows([[5,7],[4,6]],0,2,shadow);
+            pixel(8,7,cream); pixel(10,6,shadow); break;
+        case 2: // Goldfish: huge flowing fan tail.
+            rows([[1,7],[0,8],[1,7],[2,6],[1,7]],0,7,ink); rows([[1,6],[0,7],[1,6],[2,5]],0,8,body);
+            rows([[7,13],[6,14],[7,13]],0,2,shadow); break;
+        case 3: // Betta: oversized flowing fins.
+            rows([[9,17],[7,19],[8,18],[10,16],[12,15]],0,1,ink); rows([[8,16],[7,18],[9,16],[12,14]],0,2,body);
+            rows([[9,17],[8,18],[9,17]],0,13,shadow); break;
+        case 4: // Neon tetra: slim body and bright lateral stripe.
+            rows([[4,19],[3,20],[4,19]],0,8,cream); rows([[4,18],[3,19]],0,9,white); break;
+        case 5: // Angelfish: tall triangular dorsal and anal fins.
+            rows([[10,15],[9,16],[8,17],[7,18]],0,0,ink); rows([[10,15],[9,16],[8,17]],0,1,shadow);
+            rows([[8,17],[9,16],[10,15]],0,14,ink); break;
+        case 6: // Seahorse: upright curled body, snout and curled tail.
+            rows([[15,18],[14,18],[13,17]],0,0,body); rows([[14,16],[13,15],[12,14]],0,1,ink);
+            rows([[8,11],[7,10],[8,10]],0,15,ink); pixel(18,5,ink); pixel(19,5,cream); break;
+        case 7: // Swordfish: long pointed bill.
+            rows([[18,23],[18,23],[19,23]],0,7,ink); rows([[18,23],[19,23]],0,8,cream);
+            rows([[8,14],[7,15],[8,14]],0,1,ink); break;
+        case 8: // Lionfish: long radiating spines.
+            for (let n=0;n<7;n++) { pixel(7+n*2,1,ink); pixel(6+n*2,0,shadow); }
+            rows([[5,18],[4,19],[5,18]],0,13,ink); break;
+        case 9: // Whale shark: rows of pale spots.
+            for (let yy=6;yy<14;yy+=3) for(let xx=7+(yy%2);xx<19;xx+=4) pixel(xx,yy,cream);
+            rows([[9,15],[8,16]],0,1,shadow); break;
+        case 10: // Koi: patch markings and split tail.
+            rows([[7,10],[8,12],[7,10]],0,6,cream); rows([[14,17],[14,17]],0,9,ink);
+            rows([[1,5],[0,6],[1,5]],0,8,ink); break;
+        case 11: // Pufferfish: round spiny outline.
+            for(let a=0;a<12;a++){const pxl= Math.round(12+10*Math.cos(a*Math.PI/6));const pyl=Math.round(10+9*Math.sin(a*Math.PI/6));pixel(pxl,pyl,ink);}
+            pixel(8,6,cream); pixel(15,6,cream); pixel(12,13,shadow); break;
+        case 12: // Moorish idol: long trailing dorsal streamer.
+            rows([[12,15],[10,16],[8,16],[6,15],[4,14]],0,0,ink); rows([[12,15],[10,15],[8,15]],0,1,shadow);
+            rows([[1,6],[0,7],[1,6]],0,8,ink); break;
+        case 13: // Discus: near-circular body and vertical bars.
+            for(let xx of [7,11,15]) rows([[5,6],[5,6],[5,6],[5,6],[5,6]],0,7,shadow);
+            rows([[9,14],[8,15]],0,1,ink); break;
+        case 14: // Electric eel: elongated undulating body.
+            rows([[2,8],[4,13],[7,17],[10,20],[12,21]],0,6,body); pixel(3,8,cream); pixel(18,11,white); break;
+        case 15: // Moon jellyfish: bell and trailing tentacles.
+            rows([[8,15],[5,18],[3,20],[2,21],[3,20]],0,2,ink); rows([[8,15],[5,18],[3,20]],0,3,white);
+            for(let xx of [6,9,13,16]) { pixel(xx,13,cream); pixel(xx+(frame%3===0?1:0),15,white); } break;
+        case 16: // Manta ray: broad wing-like diamond.
+            rows([[2,9],[0,23],[2,21],[5,18]],0,5,ink); rows([[2,9],[0,23],[2,21]],0,6,body);
+            rows([[10,12],[11,13],[12,14]],0,14,ink); break;
+        case 17: // Stingray: flat diamond and whip tail.
+            rows([[11,13],[12,15],[13,17],[14,19],[15,22]],0,0,ink); rows([[12,14],[13,16],[14,18]],0,1,shadow);
+            pixel(10,9,cream); pixel(15,9,cream); break;
+        case 18: // Hammerhead: unmistakable wide hammer head.
+            rows([[2,21],[1,22],[2,21]],0,1,ink); rows([[3,20],[2,21]],0,2,body);
+            pixel(4,7,white); pixel(19,7,white); break;
+        case 19: // Great white: angular shark body and tall dorsal fin.
+            rows([[11,15],[10,16],[9,17],[10,16]],0,0,ink); rows([[11,14],[10,15]],0,1,shadow);
+            rows([[7,14],[8,13],[9,12]],0,13,cream); pixel(18,7,white); break;
+        }
+        // Shared face, gill and tail movement details.
+        pixel(species===6?17:17, species===6?4:7, ink);
+        pixel(18, species===6?4:7, white);
+        if (![6,15].includes(species)) rows([[12,13],[12,13],[12,13]],0,7,shadow);
+        pixel(10,8,cream);
     }
 
     // Dragging becomes a distinct playful struggle animation for every companion.
