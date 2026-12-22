@@ -460,7 +460,6 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
                 rows([[8,14],[7,15]],0,11,cream);
             }
         }
-        }
     }
 
     // Dragging becomes a distinct playful struggle animation for every companion.
