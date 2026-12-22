@@ -1384,36 +1384,87 @@ export default class PixelPawsExtension extends Extension {
                     continue;
                 }
 
-                const floorY = companionMonitor.y + companionMonitor.height - FOOT_OFFSET - 8;
-                if (pet.state === 'walk' && pet._petTargetX !== null) {
+                const monitor = Main.layoutManager.findMonitorForActor(pet) ?? companionMonitor;
+                const platforms = this._platforms(monitor);
+                const floor = monitor.y + monitor.height - FOOT_OFFSET - 8;
+                const previousFeet = py + FOOT_OFFSET;
+
+                // Companions use real window roofs as platforms. They fall under
+                // gravity and land when their feet cross a roof from above.
+                if (pet.state === 'fall') {
+                    pet._petFallVelocity = Math.min(420, (pet._petFallVelocity ?? 0) + 820 * TICK_MS / 1000);
+                    py += pet._petFallVelocity * TICK_MS / 1000;
+                    const nextFeet = py + FOOT_OFFSET;
+                    const center = px + SIZE / 2;
+                    const landing = platforms.find(p =>
+                        center >= p.x + 2 && center <= p.right - 2 &&
+                        previousFeet <= p.top + 3 && nextFeet >= p.top);
+                    if (landing) {
+                        py = landing.top - FOOT_OFFSET;
+                        pet._petFallVelocity = 0;
+                        pet.state = 'land';
+                        pet.frame = 0;
+                        pet._petNextAction = petNow + 900000;
+                    } else if (py >= floor) {
+                        py = floor;
+                        pet._petFallVelocity = 0;
+                        pet.state = 'land';
+                        pet.frame = 0;
+                        pet._petNextAction = petNow + 900000;
+                    }
+                    pet.set_position(Math.round(px), Math.round(py));
+                } else if (pet.state === 'walk' && pet._petTargetX !== null) {
                     const dx = pet._petTargetX - px;
                     const step = Math.sign(dx) * Math.min(1.35, Math.abs(dx));
-                    px += step;
-                    pet.facing = Math.sign(dx) || pet.facing;
-                    pet.set_position(px, floorY);
-                    if (Math.abs(dx) <= 1.5) {
+                    const nextX = px + step;
+                    const support = platforms.find(p =>
+                        nextX + SIZE / 2 >= p.x + 2 && nextX + SIZE / 2 <= p.right - 2 &&
+                        Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                    if (support) {
+                        px = nextX;
+                        py = support.top - FOOT_OFFSET;
+                        pet.facing = Math.sign(dx) || pet.facing;
+                        pet.set_position(Math.round(px), Math.round(py));
+                        if (Math.abs(dx) <= 1.5) {
+                            pet._petTargetX = null;
+                            pet.state = 'idle';
+                            pet.frame = 0;
+                            pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                        }
+                    } else {
                         pet._petTargetX = null;
+                        pet.state = 'fall';
+                        pet.frame = 0;
+                        pet._petFallVelocity = 0;
+                    }
+                } else if (pet.state === 'idle' || pet.state === 'land') {
+                    const support = platforms.find(p =>
+                        px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
+                        Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                    if (!support && pet.state !== 'land') {
+                        pet.state = 'fall';
+                        pet.frame = 0;
+                        pet._petFallVelocity = 0;
+                    } else if (pet.state === 'land' && pet.frame >= 5) {
                         pet.state = 'idle';
                         pet.frame = 0;
-                        pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                    } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
+                        const perch = this._chooseDestination(px, py, monitor);
+                        if (perch && Math.abs(perch.x - px) > 18 &&
+                            Math.abs(perch.y - py) < 8) {
+                            pet._petTargetX = perch.x;
+                            pet.state = 'walk';
+                            pet.frame = 0;
+                        } else {
+                            pet.state = Math.random() < 0.25 ? 'groom' : 'idle';
+                            pet.frame = 0;
+                            pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                        }
                     }
                 } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
                     pet.state = 'idle';
                     pet.frame = 0;
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
-                } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
-                    const left = companionMonitor.x + 8;
-                    const right = companionMonitor.x + companionMonitor.width - SIZE - 8;
-                    const target = left + Math.random() * Math.max(1, right - left);
-                    if (Math.abs(target - px) > 18) {
-                        pet._petTargetX = target;
-                        pet.state = 'walk';
-                        pet.frame = 0;
-                    } else {
-                        pet.state = Math.random() < 0.35 ? 'groom' : 'idle';
-                        pet.frame = 0;
-                        pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
-                    }
                 } else if (pet.state === 'groom' && pet.frame >= 48) {
                     pet.state = 'idle';
                     pet.frame = 0;
