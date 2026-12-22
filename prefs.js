@@ -1,5 +1,6 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
+import Gdk from 'gi://Gdk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 const SKINS = ["Classic Ginger","Midnight Bombay","Snowshoe","Persian Smoke","Mochi Ragdoll","Mint Devon Rex","Lilac British Shorthair","Cyber Sphynx","Tuxedo","Golden Somali","Maine Coon","Siamese","Bengal Rosette","Calico Patchwork","Russian Blue","Scottish Fold","Norwegian Forest","Turkish Angora","Abyssinian","American Shorthair","Bicolor Van","Japanese Bobtail","Manx","Selkirk Curly","Cornish Rex","Toyger","Egyptian Mau","Tortoiseshell","Chinchilla Silver","Oriental Shorthair","Birman","Chartreux","LaPerm","Savannah","Highland Lynx","Winter Frost","Christmas Elf","Candy Cane","Snowflake","Gingerbread","Reindeer","Pumpkin Jack","Midnight Witch","Ghost Kitty","Vampire Velvet","Ember Dragon","Frost Dragon","Celestial Dragon","Phoenix","Galaxy Nebula","Royal Gold","Lunar Spirit","Sakura Blossom","Treasure Hoard","Rainbow Prism","Khao Manee","Turkish Van","Lykoi","Korat","Forest Sprite","Bubblegum","Void Kitty","Strawberry Cream","Siberian","Ocicat","Havana Brown","Somali Fox","Snow Bengal","Cinnamon Curl","Lilac Smoke","Copper Abyssinian","Black Smoke","White Tiger","Leopard Snow","Apricot Paws","Blue Cream","Smoke Tuxedo","Silver Tabby","Chocolate Point","Caramel Curl","Piebald","Red Marble","Blue Tabby","Lilac Point","Golden Chinchilla","Black Panther","Marble Bengal","Vanilla Bean","Peach Blossom","Arctic Lynx","Marshmallow","Moss Tiger","Blueberry","Opal","Cocoa Bean","Panda","Dune Sand","Neon Comet","Rose Quartz","Storm Cloud"];
@@ -45,12 +46,19 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             description: 'Build one custom clownfish-style design. These colours and stripe settings replace the appearance of every fish.',
         });
         const fishColorRow = (title, key, fallback) => {
-            const row = new Adw.EntryRow({ title });
-            row.text = settings.get_string(key) || fallback;
-            row.connect('changed', () => {
-                const value = row.text.trim();
-                if (/^#[0-9a-fA-F]{6}$/.test(value)) settings.set_string(key, value);
+            const row = new Adw.ActionRow({ title, subtitle: 'Choose a colour for the fish.' });
+            const rgba = new Gdk.RGBA();
+            rgba.parse(settings.get_string(key) || fallback);
+            const button = new Gtk.ColorDialogButton({ dialog: new Gtk.ColorDialog({ title }) });
+            button.rgba = rgba;
+            button.connect('notify::rgba', () => {
+                const c = button.rgba;
+                const hex = '#' + [c.red, c.green, c.blue]
+                    .map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+                settings.set_string(key, hex);
             });
+            row.add_suffix(button);
+            row.activatable_widget = button;
             return row;
         };
         fishGroup.add(fishColorRow('Primary colour', 'fish-primary-color', '#f28c28'));
