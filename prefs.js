@@ -39,6 +39,45 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         });
         fatness.connect('notify::selected', () => settings.set_string('fatness', ['skinny','average','fat'][fatness.selected] ?? 'average'));
         appearance.add(fatness);
+
+        const fishGroup = new Adw.PreferencesGroup({
+            title: 'Fish Variant Machine',
+            description: 'Build one custom clownfish-style design. These colours and stripe settings replace the appearance of every fish.',
+        });
+        const fishColorRow = (title, key, fallback) => {
+            const row = new Adw.EntryRow({ title });
+            row.text = settings.get_string(key) || fallback;
+            row.connect('changed', () => {
+                const value = row.text.trim();
+                if (/^#[0-9a-fA-F]{6}$/.test(value)) settings.set_string(key, value);
+            });
+            return row;
+        };
+        fishGroup.add(fishColorRow('Primary colour', 'fish-primary-color', '#f28c28'));
+        fishGroup.add(fishColorRow('Secondary colour', 'fish-secondary-color', '#fff0d8'));
+        fishGroup.add(fishColorRow('Tertiary colour', 'fish-tertiary-color', '#292630'));
+        const stripeSwitch = new Adw.SwitchRow({
+            title: 'Stripes',
+            subtitle: 'Turn the fish stripes on or off.',
+            active: settings.get_boolean('fish-stripes-enabled'),
+        });
+        stripeSwitch.connect('notify::active', () => settings.set_boolean('fish-stripes-enabled', stripeSwitch.active));
+        fishGroup.add(stripeSwitch);
+        const stripePattern = new Adw.ComboRow({
+            title: 'Stripe pattern',
+            subtitle: 'Choose how the stripes are drawn.',
+            model: Gtk.StringList.new(['Classic', 'Wide', 'Thin', 'Diagonal', 'Triple']),
+            selected: Math.max(0, ['classic','wide','thin','diagonal','triple'].indexOf(settings.get_string('fish-stripe-pattern'))),
+        });
+        stripePattern.connect('notify::selected', () => settings.set_string('fish-stripe-pattern', ['classic','wide','thin','diagonal','triple'][stripePattern.selected] || 'classic'));
+        fishGroup.add(stripePattern);
+        const updateFishVisibility = () => {
+            fishGroup.visible = settings.get_string('animal-type') === 'fish';
+        };
+        animalType.connect('notify::selected', updateFishVisibility);
+        updateFishVisibility();
+        page.add(fishGroup);
+
         page.add(appearance);
 
         const behaviour = new Adw.PreferencesGroup({

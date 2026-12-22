@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.pixel-paws" path="/org/gnome/shell/extensions/pixel-paws/">
+
+    <key name="fish-primary-color" type="s"><default>'#f28c28'</default><summary>Fish primary colour</summary><description>Main fish body colour.</description></key>
+    <key name="fish-secondary-color" type="s"><default>'#fff0d8'</default><summary>Fish secondary colour</summary><description>Stripe and highlight colour.</description></key>
+    <key name="fish-tertiary-color" type="s"><default>'#292630'</default><summary>Fish tertiary colour</summary><description>Outline and fin accent colour.</description></key>
+    <key name="fish-stripes-enabled" type="b"><default>true</default><summary>Enable fish stripes</summary><description>Show or hide fish stripes.</description></key>
+    <key name="fish-stripe-pattern" type="s"><default>'classic'</default><summary>Fish stripe pattern</summary><description>Choose classic, wide, thin, diagonal or triple stripes.</description></key>
     <key name="animal-type" type="s"><default>'cat'</default><summary>Animal category</summary><description>Choose cats, dogs, mushrooms, hamsters or fish.</description></key>
     <key name="skin" type="i"><default>0</default><summary>Selected cat skin</summary><description>Index of the selected pixel cat appearance.</description></key>
     <key name="fatness" type="s"><default>'average'</default><summary>Cat fatness</summary><description>Body shape: skinny, average or fat.</description></key>

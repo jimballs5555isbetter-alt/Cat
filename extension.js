@@ -172,7 +172,7 @@ const ANIMAL_COLORS = {
  fish:['#ef813c','#398dc7','#e6a43f','#4c75d1','#d94e58','#46b9b2','#d7d2c5','#e5c83e','#343c4d','#eee9dc','#d95748','#34343b','#d9bd55','#b96b4b','#e68a42','#d86d69','#6c9bd2','#e0a34e','#343940','#b7a8a0','#6e9bba','#d5bd4e','#e5a84a','#d17b42','#a98c70','#b9c2c9','#c65a5e','#7e9a56','#a8c5e5','#7867c9']
 };
 
-function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
+function drawOtherAnimal(cr, width, height, state, frame, type, index, facing, fishOptions = null) {
     cr.save();
     cr.setOperator(0);
     cr.paint();
@@ -341,125 +341,42 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         rows([[6,9],[15,18]], 0, 17, ink);
         rows([[7,9],[15,17]], 0, 18, body);
     } else {
-        const species = index % 20;
-        if (species === 0) {
-            // Keep the existing clownfish silhouette and markings unchanged.
-            const shape = [
-                [[13,16],[8,19],[4,20],[2,20],[1,19],[2,20],[4,20],[8,19],[13,16]]
-            ];
-            const outline = (data, y, color) => rows(data, 0, y, color);
-            outline(shape[0], 3, ink);
-            outline(shape[0].map(([l,r]) => [l+1,r-1]), 3, body);
-            rows([[5,6],[5,6],[5,6],[5,6]],0,6,cream);
-            rows([[11,12],[11,12],[11,12],[11,12]],0,6,cream);
-            rows([[10,14],[9,15]],0,1,shadow);
-            pixel(17,7,ink); pixel(18,7,white); pixel(10,8,cream);
-        } else {
-            // Species-specific silhouettes: fish should read as their actual
-            // animal, not the same oval with a different paint job.
-            const profiles = {
-                // Blue tang: compact, deep-bodied reef fish.
-                1: { body:[[8,15],[5,19],[3,21],[3,21],[4,20],[6,18],[8,16]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[7,15],[5,17],[4,18]], belly:[[8,16],[7,17]] },
-                // Goldfish: deep body and flowing double tail.
-                2: { body:[[9,14],[6,18],[4,20],[3,21],[3,21],[4,20],[6,18],[9,15]], tail:[[10,14],[7,17],[4,20],[2,21],[4,20],[7,17],[10,14]], dorsal:[[8,14],[6,16],[4,18],[3,19]], belly:[[8,16],[7,17],[8,16]] },
-                // Betta: large flowing fins.
-                3: { body:[[9,14],[6,18],[5,19],[5,19],[6,18],[9,15]], tail:[[10,14],[7,17],[4,20],[2,22],[5,20],[8,17],[10,14]], dorsal:[[8,14],[6,16],[4,18],[2,20]], belly:[[8,15],[7,16]] },
-                // Neon tetra: slim streamlined body.
-                4: { body:[[8,15],[6,18],[4,20],[4,20],[6,18],[8,15]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[8,14],[6,16]], belly:[[8,16]] },
-                // Angelfish: tall triangular profile.
-                5: { body:[[10,13],[7,16],[5,18],[4,19],[5,18],[7,16],[10,14]], tail:[[11,13],[9,15],[7,17],[9,15],[11,13]], dorsal:[[10,13],[8,14],[6,16],[4,18],[3,20]], belly:[[9,15],[8,16],[7,17]] },
-                // Seahorse: upright curved neck and curled tail.
-                6: { body:[[12,14],[10,15],[9,16],[9,18],[10,19],[12,19],[13,17],[12,15]], tail:[[12,18],[13,19],[13,20],[12,21],[10,21]], dorsal:[[10,14],[9,13],[8,14],[8,15]], belly:[[11,17]] },
-                // Swordfish: long pointed bill and narrow body.
-                7: { body:[[7,15],[5,19],[4,21],[5,20],[7,18],[9,16]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[8,14],[6,16],[4,18]], bill:[[20,9],[23,8],[20,10]], belly:[[8,16]] },
-                // Lionfish: dramatic long spines and fan fins.
-                8: { body:[[9,14],[6,18],[5,19],[5,19],[6,18],[9,15]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[8,14],[7,12],[6,9],[5,6],[7,10],[9,13]], belly:[[8,16],[7,17]] },
-                // Whale shark: enormous, broad shark silhouette.
-                9: { body:[[6,17],[3,20],[1,22],[1,22],[2,21],[3,20],[5,18],[7,16]], tail:[[8,15],[7,12],[6,8],[8,11],[10,14]], dorsal:[[8,14],[7,12],[6,10],[5,12]], belly:[[5,17],[4,18],[5,17]], shark:true },
-                // Koi: long-bodied carp with flowing fins.
-                10: { body:[[8,15],[5,19],[3,21],[3,21],[4,20],[6,18],[8,16]], tail:[[10,14],[8,16],[5,19],[8,16],[10,14]], dorsal:[[8,14],[6,16],[4,18]], belly:[[8,16],[7,17]] },
-                // Pufferfish: intentionally round, inflated body with spikes.
-                11: { body:[[10,13],[6,17],[4,19],[4,19],[6,17],[10,13]], tail:[[12,12],[14,14],[15,16],[13,15]], dorsal:[[10,13],[9,11],[8,10],[7,11]], belly:[[9,15],[8,16]], puffer:true },
-                // Moorish idol: tall, thin body with a trailing dorsal streamer.
-                12: { body:[[9,14],[7,17],[6,18],[7,17],[9,15]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[9,13],[8,10],[7,6],[8,10]], belly:[[8,16]] },
-                // Discus: very deep, almost circular but vertically oval.
-                13: { body:[[11,12],[7,16],[5,18],[4,19],[5,18],[7,16],[11,12]], tail:[[12,12],[14,14],[15,16],[13,15]], dorsal:[[10,12],[8,10],[6,11]], belly:[[9,17],[8,18]] },
-                // Electric eel: long ribbon body spanning almost the full sprite.
-                14: { body:[[2,21],[2,21],[3,20],[4,19],[4,19],[3,20],[2,21]], tail:[[1,11],[0,12],[1,13]], dorsal:[[4,19],[7,17],[10,16],[13,16],[16,17],[19,19]], belly:[[4,19],[7,18],[10,17],[13,17],[16,18]], eel:true },
-                // Moon jellyfish: bell and long trailing tentacles.
-                15: { body:[[7,16],[4,19],[3,20],[3,20],[4,19],[7,16]], tail:[[8,15],[10,16],[12,17],[14,16],[16,15]], dorsal:[[7,16],[6,13],[7,11],[9,10],[12,10],[15,11],[17,14]], belly:[[8,17],[10,18],[12,18],[14,18]], jelly:true },
-                // Manta ray: huge wing-like pectoral fins.
-                16: { body:[[9,14],[7,16],[6,17],[7,16],[9,14]], tail:[[12,15],[15,17],[19,20],[22,21],[20,19],[17,17]], dorsal:[[9,14],[6,13],[3,12],[0,10],[3,15],[6,17]], belly:[[9,16],[8,17]], ray:true },
-                // Stingray: flat diamond disc with a long whip tail.
-                17: { body:[[11,10],[7,13],[3,16],[0,18],[4,19],[8,18],[12,17],[16,18],[20,19],[23,18],[19,16],[15,13]], tail:[[12,17],[13,19],[14,21],[15,22]], dorsal:[[10,12],[8,14],[6,16]], belly:[[10,16],[12,16]], ray:true },
-                // Hammerhead: broad crossbar head.
-                18: { body:[[8,15],[6,18],[4,20],[4,20],[6,18],[8,16]], tail:[[10,14],[8,16],[6,18],[8,16],[10,14]], dorsal:[[8,14],[6,16],[4,18]], bill:[[2,7],[5,7],[7,8],[16,8],[19,7],[22,7]], belly:[[8,16]], shark:true },
-                // Great white: powerful large-bodied shark with tall dorsal fin.
-                19: { body:[[6,17],[3,20],[2,21],[2,21],[3,20],[5,18],[7,16]], tail:[[8,15],[7,12],[6,8],[8,11],[10,14]], dorsal:[[8,14],[7,11],[6,9],[5,12]], belly:[[5,17],[4,18],[5,17]], shark:true }
-            };
-            const p = profiles[species] ?? profiles[1];
-            const body = p.body;
-            const outline = (data, y, color) => rows(data,0,y,color);
-            // Rear fins/tails first, so the body overlaps their roots cleanly.
-            outline(p.tail, p.eel ? 0 : p.ray ? 0 : 6, ink);
-            outline(p.tail.map(([l,r])=>[Math.max(0,l+1),Math.min(23,r-1)]), p.eel ? 0 : p.ray ? 0 : 7, body);
-            // Main body. Sharks are scaled up visually; eels stay long and thin.
-            const bodyY = p.eel ? 7 : p.ray ? 2 : 5;
-            outline(body, bodyY, ink);
-            outline(body.map(([l,r])=>[Math.min(23,l+1),Math.max(0,r-1)]), bodyY, body);
-            if (p.dorsal) {
-                outline(p.dorsal, p.eel ? 4 : p.ray ? 3 : 1, ink);
-                outline(p.dorsal.map(([l,r])=>[Math.min(23,l+1),Math.max(0,r-1)]), p.eel ? 4 : p.ray ? 3 : 2, body);
-            }
-            if (p.belly) outline(p.belly, p.eel ? 8 : p.ray ? 4 : 11, cream);
-            if (p.bill) outline(p.bill, 0, ink);
-            if (p.shark) {
-                // Large angular shark head, prominent dorsal fin and gill slits.
-                rows([[7,12],[5,15],[4,17]],0,3,ink);
-                rows([[8,11],[6,14]],0,4,body);
-                rows([[5,7],[5,7],[5,7]],0,10,shadow);
-                pixel(19,8,ink); pixel(20,8,white);
-                rows([[21,10],[22,11]],0,10,ink);
-            } else if (p.eel) {
-                // Long tapering eel head and a small eye.
-                pixel(20,8,ink); pixel(21,8,white);
-                rows([[21,22],[22,23]],0,9,ink);
-                for (let x=5;x<19;x+=3) pixel(x,13,shadow);
-                if (phase%10<5) pixel(3,10,cream);
-            } else if (p.jelly) {
-                // Bell-shaped jellyfish, no fish face.
-                pixel(11,14,ink); pixel(14,14,ink);
-                rows([[8,15],[9,14]],0,18,body);
-                for (let x of [7,10,13,16]) {
-                    pixel(x,20,ink); pixel(x+1,21,body);
-                }
-            } else if (p.ray) {
-                // Ray eyes and mouth sit along the front edge of the disc.
-                pixel(17,15,ink); pixel(18,15,white);
-                pixel(14,18,ink); pixel(15,18,ink);
-            } else if (p.puffer) {
-                // Spines around the inflated outline.
-                for (const [x,y] of [[11,3],[15,4],[18,7],[18,13],[14,18],[8,18],[4,14],[4,8],[7,4]])
-                    pixel(x,y,ink);
-                pixel(17,9,ink); pixel(18,9,white);
-            } else {
-                pixel(18,8,ink); pixel(19,8,white);
-                pixel(16,10,shadow); pixel(17,10,shadow);
-                pixel(21,11,ink);
-            }
-            if (species===2 || species===10) {
-                rows([[7,11],[8,13]],0,7,cream);
-            } else if (species===4) {
-                rows([[5,20],[5,20]],0,10,cream);
-                rows([[5,20]],0,11,white);
-            } else if (species===9 || species===18 || species===19) {
-                // Shark countershading and gill detail.
-                rows([[5,16],[4,17]],0,13,cream);
-                for (const x of [14,16,18]) pixel(x,10,shadow);
-            } else if (species===1 || species===12) {
-                rows([[8,14],[7,15]],0,11,cream);
+        // All fish use the configurable clownfish-style variant.
+        const primary = fishOptions?.primary ?? '#f28c28';
+        const secondary = fishOptions?.secondary ?? '#fff0d8';
+        const tertiary = fishOptions?.tertiary ?? '#292630';
+        const pattern = fishOptions?.pattern ?? 'classic';
+        const stripes = fishOptions?.stripes ?? true;
+        const silhouette = [[13,16],[8,19],[4,20],[2,20],[1,19],[2,20],[4,20],[8,19],[13,16]];
+        const outline = (data, y, color) => rows(data, 0, y, color);
+        outline(silhouette, 3, tertiary);
+        outline(silhouette.map(([l,r]) => [l+1,r-1]), 3, primary);
+        // Three fins/tail accents use the tertiary colour.
+        rows([[10,14],[9,15]],0,1,tertiary);
+        rows([[10,14]],0,2,primary);
+        // Optional stripe layouts; all patterns stay clipped to the fish body.
+        if (stripes) {
+            if (pattern === 'classic') {
+                rows([[5,6],[5,6],[5,6],[5,6]],0,6,secondary);
+                rows([[11,12],[11,12],[11,12],[11,12]],0,6,secondary);
+            } else if (pattern === 'wide') {
+                rows([[4,7],[4,7],[4,7],[4,7],[4,7]],0,6,secondary);
+                rows([[10,13],[10,13],[10,13],[10,13],[10,13]],0,6,secondary);
+            } else if (pattern === 'thin') {
+                for (let y=5;y<13;y++) { pixel(6,y,secondary); pixel(12,y,secondary); }
+            } else if (pattern === 'diagonal') {
+                for (let i=0;i<6;i++) { pixel(5+i,6+i,secondary); pixel(11+i,6+i,secondary); }
+            } else if (pattern === 'triple') {
+                rows([[4,5],[4,5],[4,5]],0,7,secondary);
+                rows([[8,9],[8,9],[8,9]],0,7,secondary);
+                rows([[12,13],[12,13],[12,13]],0,7,secondary);
             }
         }
+        // Tertiary trim and a bright belly patch.
+        rows([[10,14],[9,15]],0,1,tertiary);
+        rows([[12,14],[11,15]],0,13,secondary);
+        pixel(17,7,tertiary); pixel(18,7,white); pixel(10,8,secondary);
+
     }
 
     // Dragging becomes a distinct playful struggle animation for every companion.
@@ -967,7 +884,13 @@ class PixelCat extends St.DrawingArea {
             const [width, height] = area.get_surface_size();
             const type=this.extension.settings.get_string('animal-type');
             if(type==='cat') drawCat(cr,width,height,this.state,this.frame,this.extension.settings.get_int('skin'),this.facing,this.jumpProgress,this.grabPoint,this.extension._musicPlaying,this.extension.settings.get_string('fatness'),this.extension._snowStage??'');
-            else drawOtherAnimal(cr,width,height,this.state,this.frame,type,this.extension.settings.get_int('skin'),this.facing);
+            else drawOtherAnimal(cr,width,height,this.state,this.frame,type,this.extension.settings.get_int('skin'),this.facing, type === 'fish' ? {
+                primary: this.extension.settings.get_string('fish-primary-color'),
+                secondary: this.extension.settings.get_string('fish-secondary-color'),
+                tertiary: this.extension.settings.get_string('fish-tertiary-color'),
+                stripes: this.extension.settings.get_boolean('fish-stripes-enabled'),
+                pattern: this.extension.settings.get_string('fish-stripe-pattern'),
+            } : null);
             area.release_context(cr);
         });
         this.connect('button-press-event', (_a, event) => this._press(event));
