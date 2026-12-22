@@ -28,6 +28,8 @@ A small pixel-art cat GNOME Shell extension.
 - Sleep sessions last a random 1–5 minutes. Clicking or dragging wakes the cat; losing support while asleep wakes it into a fall.
 - Up to six extra equipped companions have independent movement, jumping, climbing, cursor reactions, sleep/wake, grooming and idle behaviour. Companion cats use the same full spin-jump animation as the main cat.
 - Cats can approach one another for gentle cartoon play or sparring interactions. Social play and thought bubbles each have independent on/off controls in Preferences.
+- Cats can occasionally perform one of ten distinct dance animations, selected at random for the main cat and equipped companion cats.
+- Monitor-edge recovery keeps cats on their assigned monitor floor and resets stale jump/climb state if a pet ever slips below the visible desktop.
 - Cat thought bubbles react to a nearby cursor (???), play, affection, grooming, ideas, snacks and sleep. Each cat tracks its own thought timing.
 - Winter skins (Winter Frost, Christmas Elf, Candy Cane, Snowflake, Gingerbread and Reindeer) have a 10% snowfall chance on each 20-second check when no snow event is active. A cloud appears, snow covers the cat, and after two seconds the cat shakes it off.
 - Jumping uses tucked paws during ascent and extended paws during descent/landing.
