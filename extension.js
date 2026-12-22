@@ -368,8 +368,8 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
             [[12,17],[7,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]]
         ];
         const shape = bodyShape[species];
-        outline(shape, species === 6 ? 0 : 4, ink);
-        outline(shape, species === 6 ? 0 : 3, body);
+        outline(shape, species === 6 ? 0 : 3, ink);
+        outline(shape, species === 6 ? 0 : 4, body);
         // Species-specific silhouettes and appendages.
         switch (species) {
         case 0: // Clownfish: bold vertical bands.
@@ -1338,6 +1338,84 @@ export default class PixelPawsExtension extends Extension {
         // Read the real desktop pointer. A nearby pointer wakes a sleeping cat;
         // otherwise the cat will approach it or playfully paw at it.
         const [pointerX, pointerY] = global.get_pointer();
+
+        // Fish swim freely through open desktop space. Every visible window on the
+        // active workspace is treated as a solid rectangle, not a perch.
+        if (this.settings.get_string('animal-type') === 'fish' &&
+            !['sleep', 'sleep-start'].includes(this._actor.state)) {
+            const ws = global.workspace_manager.get_active_workspace();
+            const obstacles = global.get_window_actors()
+                .filter(a => a.meta_window && !a.meta_window.minimized &&
+                    a.meta_window.get_workspace() === ws && actorVisible(a))
+                .map(a => a.meta_window.get_frame_rect())
+                .filter(r => r.width > 40 && r.height > 40 &&
+                    r.x < monitor.x + monitor.width && r.x + r.width > monitor.x &&
+                    r.y < monitor.y + monitor.height && r.y + r.height > monitor.y)
+                .map(r => ({left:r.x-3, top:r.y-3, right:r.x+r.width+3, bottom:r.y+r.height+3}));
+
+            const minX = monitor.x, minY = monitor.y;
+            const maxX = monitor.x + monitor.width - SIZE;
+            const maxY = monitor.y + monitor.height - SIZE;
+            const blocked = (px, py) => px < minX || py < minY || px > maxX || py > maxY ||
+                obstacles.some(r => px < r.right && px + SIZE > r.left &&
+                    py < r.bottom && py + SIZE > r.top);
+
+            // If the selected fish starts inside a window, relocate it to the
+            // nearest open spot before beginning its flight.
+            if (blocked(x, y)) {
+                let found = null;
+                for (let radius=24; radius<=Math.max(monitor.width,monitor.height) && !found; radius+=24) {
+                    for (let oy=-radius; oy<=radius && !found; oy+=24) {
+                        for (let ox=-radius; ox<=radius; ox+=24) {
+                            if (Math.abs(ox)!==radius && Math.abs(oy)!==radius) continue;
+                            const nx=Math.max(minX,Math.min(maxX,x+ox));
+                            const ny=Math.max(minY,Math.min(maxY,y+oy));
+                            if(!blocked(nx,ny)){found=[nx,ny];break;}
+                        }
+                    }
+                }
+                if(found){x=found[0];y=found[1];this._actor.set_position(x,y);}
+            }
+
+            if (!Number.isFinite(this._fishVX) || !Number.isFinite(this._fishVY)) {
+                const angle = Math.random() * Math.PI * 2;
+                this._fishVX = Math.cos(angle) * 92;
+                this._fishVY = Math.sin(angle) * 72;
+                this._fishNextTurn = now + 1800000;
+            }
+            if (now >= (this._fishNextTurn ?? 0)) {
+                const angle=Math.atan2(this._fishVY,this._fishVX)+(Math.random()-0.5)*1.25;
+                const speed=75+Math.random()*48;
+                this._fishVX=Math.cos(angle)*speed;
+                this._fishVY=Math.sin(angle)*speed;
+                this._fishNextTurn=now+(900000+Math.random()*2200000);
+            }
+
+            // Substep movement so a fast frame cannot tunnel through a window.
+            const moveX=this._fishVX*dt, moveY=this._fishVY*dt;
+            const steps=Math.max(1,Math.ceil(Math.max(Math.abs(moveX),Math.abs(moveY))/4));
+            let hitX=false, hitY=false;
+            for(let i=0;i<steps;i++){
+                const nx=x+moveX/steps;
+                if(!blocked(nx,y)) x=nx; else hitX=true;
+                const ny=y+moveY/steps;
+                if(!blocked(x,ny)) y=ny; else hitY=true;
+            }
+            if(hitX) this._fishVX=-this._fishVX;
+            if(hitY) this._fishVY=-this._fishVY;
+            if(hitX && hitY){
+                const angle=Math.random()*Math.PI*2;
+                this._fishVX=Math.cos(angle)*95;
+                this._fishVY=Math.sin(angle)*75;
+            }
+            this._actor.set_position(Math.round(x),Math.round(y));
+            this._actor.state='swim';
+            this._actor.facing=this._fishVX>=0?1:-1;
+            this._actor.queue_repaint();
+            if(this._thoughtBubble) this._positionThoughtBubble();
+            return GLib.SOURCE_CONTINUE;
+        }
+
         const catCX = x + SIZE / 2;
         const catCY = y + FOOT_OFFSET / 2;
         const pointerDistance = Math.hypot(pointerX - catCX, pointerY - catCY);
