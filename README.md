@@ -1,4 +1,25 @@
-# Pixel Paws
+# Pixel Pets
+
+```text
+$$$$\  $\                     $\
+$  __$\ \__|                    $ |
+$ |  $ |$\ $\   $\  $$$\  $ |
+$$$$  |$ |\$\ $  |$  __$\ $ |
+$  ____/ $ | \$$  / $$$$ |$ |
+$ |      $ | $  $<  $   ____|$ |
+$ |      $ |$  /\$\ \$$$$\ $ |
+\__|      \__|\__/  \__| \_______|\__|
+
+
+$$$$\             $\
+$  __$\            $ |
+$ |  $ | $$$\ $$$\    $$$$\
+$$$$  |$  __$\\_$  _|  $  _____|
+$  ____/ $$$$ | $ |    \$$$\
+$ |      $   ____| $ |$\  \____$\
+$ |      \$$$$\  \$$  |$$$$  |
+\__|       \_______|  \____/ \_______/
+```
 
 A small pixel-art cat GNOME Shell extension.
 
@@ -21,16 +42,16 @@ A small pixel-art cat GNOME Shell extension.
 
 ## Install on Bazzite / Fedora GNOME
 ```bash
-git clone https://github.com/jimballs5555isbetter-alt/Cat.git
-cd Cat
+git clone https://github.com/jimballs5555isbetter-alt/Pixel-Pets.git
+cd Pixel-Pets
 bash install.sh
 ```
-Log out and back in, open **Extensions**, and enable **Pixel Paws**.
+Log out and back in, open **Extensions**, and enable **Pixel Pets**.
 
 ## Update
 From the cloned repository directory:
 ```bash
-cd ~/Cat
+cd ~/Pixel-Pets
 bash update.sh
 ```
 This pulls the latest GitHub version, copies the extension and compiles its schema. On Wayland, log out and back in to load changed extension code. GNOME Extensions does not automatically pull arbitrary GitHub commits; use this update script for repository updates.

@@ -1,6 +1,6 @@
 {
   "uuid": "pixel-paws@jimballs5555isbetter-alt",
-  "name": "Pixel Paws",
+  "name": "Pixel Pets",
   "description": "Animated pixel-art desktop companions: cats, dogs, mushrooms, hamsters, and fish, with draggable pets and window-aware movement.",
   "version": 15,
   "shell-version": [
@@ -13,5 +13,5 @@
     "51"
   ],
   "settings-schema": "org.gnome.shell.extensions.pixel-paws",
-  "url": "https://github.com/jimballs5555isbetter-alt/Pixel-Paws"
+  "url": "https://github.com/jimballs5555isbetter-alt/Pixel-Pets"
 }

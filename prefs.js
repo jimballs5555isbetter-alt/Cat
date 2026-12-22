@@ -12,7 +12,7 @@ const SPECIES_SKINS = {"dogs":["Golden Retriever","Black Labrador","Chocolate La
 export default class PixelPawsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
+        const page = new Adw.PreferencesPage({ title: 'Pixel Pets', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
             description: 'Choose the main companion’s species, design, and body shape.'
@@ -157,7 +157,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a snack or a special skin-themed treat.',
         }));
         controls.add(new Adw.ActionRow({
-            title: 'Enable or disable Pixel Paws', subtitle: 'Use the switch in GNOME Extensions. Disabling removes all companions and stops the extension.',
+            title: 'Enable or disable Pixel Pets', subtitle: 'Use the switch in GNOME Extensions. Disabling removes all companions and stops the extension.',
         }));
         page.add(controls);
         window.add(page);
