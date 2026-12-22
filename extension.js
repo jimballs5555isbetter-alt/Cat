@@ -1259,6 +1259,11 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _tick() {
+        // Keep equipped companions animated independently of the primary pet's AI.
+        for (const pet of this._extraPets ?? []) {
+            if (!pet.dragging) pet.frame++;
+            pet.queue_repaint();
+        }
         if (!this._actor) return GLib.SOURCE_REMOVE;
         this._actor.frame++;
         const now = GLib.get_monotonic_time();
