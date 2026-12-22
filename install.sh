@@ -1,5 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+cat <<'PIXEL_PETS_LOGO'
+$$$$\  $\                     $\
+$  __$\ \__|                    $ |
+$ |  $ |$\ $\   $\  $$$\  $ |
+$$$$  |$ |\$\ $  |$  __$\ $ |
+$  ____/ $ | \$$  / $$$$ |$ |
+$ |      $ | $  $<  $   ____|$ |
+$ |      $ |$  /\$\ \$$$$\ $ |
+\__|      \__|\__/  \__| \_______|\__|
+
+
+$$$$\             $\
+$  __$\            $ |
+$ |  $ | $$$\ $$$\    $$$$\
+$$$$  |$  __$\\_$  _|  $  _____|
+$  ____/ $$$$ | $ |    \$$$\
+$ |      $   ____| $ |$\  \____$\
+$ |      \$$$$\  \$$  |$$$$  |
+\__|       \_______|  \____/ \_______/
+PIXEL_PETS_LOGO
+echo
 UUID="pixel-paws@jimballs5555isbetter-alt"
 DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
 SOURCE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
