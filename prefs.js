@@ -157,6 +157,20 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         });
         crossMonitor.connect('notify::active', () => settings.set_boolean('cross-monitor-walking', crossMonitor.active));
         behaviour.add(crossMonitor);
+        const social = new Adw.SwitchRow({
+            title: 'Cat friendships and play',
+            subtitle: 'Let equipped cats approach each other, play and have gentle cartoon sparring matches.',
+            active: settings.get_boolean('social-interactions-enabled'),
+        });
+        social.connect('notify::active', () => settings.set_boolean('social-interactions-enabled', social.active));
+        behaviour.add(social);
+        const thoughts = new Adw.SwitchRow({
+            title: 'Thought bubbles',
+            subtitle: 'Show ??? when the cursor is nearby, plus occasional personality thoughts.',
+            active: settings.get_boolean('thought-bubbles-enabled'),
+        });
+        thoughts.connect('notify::active', () => settings.set_boolean('thought-bubbles-enabled', thoughts.active));
+        behaviour.add(thoughts);
         page.add(behaviour);
 
         const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });
