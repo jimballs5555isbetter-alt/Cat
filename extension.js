@@ -1166,8 +1166,8 @@ export default class PixelPawsExtension extends Extension {
                 monitor.y + monitor.height - CAT_HEIGHT - 16 - row * (CAT_HEIGHT + 12)];
             const saved = oldPositions.get(id);
             actor.set_position(...(saved ?? fallback));
-            actor._movementMonitor = Main.layoutManager.findMonitorForActor(actor) ?? monitor;
             Main.layoutManager.addChrome(actor, { affectsStruts: false, trackFullscreen: false });
+            actor._movementMonitor = Main.layoutManager.findMonitorForActor(actor) ?? monitor;
             this._extraPets.push(actor);
             this._petActors.push(actor);
             const bubble = new ThoughtBubble();
@@ -1189,6 +1189,7 @@ export default class PixelPawsExtension extends Extension {
         }
         this._extraPetBubbles = [];
         this._petActors = [];
+        this._catSocial = null;
         if (this._musicPoll) GLib.source_remove(this._musicPoll);
         if (this._skinChanged) this.settings.disconnect(this._skinChanged);
         if (this._animalTypeChanged) this.settings.disconnect(this._animalTypeChanged);
@@ -1548,7 +1549,7 @@ export default class PixelPawsExtension extends Extension {
                         pet._fishVY = Math.sin(angle) * speed;
                         pet._fishNextTurn = petNow + (900000 + Math.random() * 2200000);
                     }
-                    const elapsed = Math.min(0.055, Math.max(0.008, this._lastPhysicsTick ? (petNow - (pet._lastFishTick ?? petNow)) / 1000000 : TICK_MS / 1000));
+                    const elapsed = petDt;
                     pet._lastFishTick = petNow;
                     const dx = pet._fishVX * elapsed, dy = pet._fishVY * elapsed;
                     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
