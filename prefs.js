@@ -15,11 +15,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({ title: 'Pixel Paws', icon_name: 'preferences-desktop-theme-symbolic' });
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: 'Choose an animal category and its appearance.'
+            description: 'Choose the main companion’s species, design, and body shape.'
         });
-        const animalType = new Adw.ComboRow({ title: 'Animal category', subtitle: 'Choose your desktop companion.', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(settings.get_string('animal-type'))) });
+        const animalType = new Adw.ComboRow({ title: 'Main companion species', subtitle: 'Choose the species for your main desktop companion.', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(settings.get_string('animal-type'))) });
         appearance.add(animalType);
-        const skin = new Adw.ComboRow({ title: 'Cat skin', subtitle: 'Choose a design.', model: Gtk.StringList.new(SKINS), selected: settings.get_int('skin') });
+        const skin = new Adw.ComboRow({ title: 'Appearance design', subtitle: 'Choose the main companion’s design.', model: Gtk.StringList.new(SKINS), selected: settings.get_int('skin') });
         appearance.add(skin);
         const updateSkins = () => {
             const type = SPECIES[animalType.selected] || 'cat';
@@ -27,7 +27,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             skin.model = Gtk.StringList.new(choices);
             skin.selected = Math.max(0, Math.min(settings.get_int('skin'), choices.length - 1));
             settings.set_int('skin', skin.selected);
-            skin.title = type === 'cat' ? 'Cat skin' : 'Animal appearance';
+            skin.title = type === 'cat' ? 'Cat design' : 'Animal design';
             skin.subtitle = choices.length + ' designs available';
         };
         animalType.connect('notify::selected', () => { const type = SPECIES[animalType.selected] || 'cat'; settings.set_string('animal-type', type); settings.set_int('skin', 0); updateSkins(); });
@@ -35,15 +35,15 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         updateSkins();
         const fatnessModel = Gtk.StringList.new(['Skinny', 'Average', 'Fat']);
         const fatness = new Adw.ComboRow({
-            title: 'Cat fatness level', subtitle: 'Only affects cats.', model: fatnessModel,
+            title: 'Cat body shape', subtitle: 'Only affects the main companion when it is a cat.', model: fatnessModel,
             selected: ['skinny','average','fat'].indexOf(settings.get_string('fatness')) < 0 ? 1 : ['skinny','average','fat'].indexOf(settings.get_string('fatness')),
         });
         fatness.connect('notify::selected', () => settings.set_string('fatness', ['skinny','average','fat'][fatness.selected] ?? 'average'));
         appearance.add(fatness);
 
         const fishGroup = new Adw.PreferencesGroup({
-            title: 'Fish Variant Machine',
-            description: 'Build one custom clownfish-style design. These colours and stripe settings replace the appearance of every fish.',
+            title: 'Fish appearance',
+            description: 'Customize the shared appearance of every equipped fish.',
         });
         const fishColorRow = (title, key, fallback) => {
             const row = new Adw.ActionRow({ title, subtitle: 'Choose a colour for the fish.' });
@@ -91,7 +91,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
 
         const petsGroup = new Adw.PreferencesGroup({
             title: 'Pet Equipment',
-            description: 'Equip up to seven companions. Slot 1 uses the Appearance settings above; slots 2–7 each have their own species and breed/design.',
+            description: 'Equip up to seven companions. The main companion uses Appearance above; slots 2–7 have independent species and designs.',
         });
         let petConfigs = [];
         try { petConfigs = JSON.parse(settings.get_string('pets-config') || '[]'); } catch (_) {}
@@ -99,11 +99,11 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const savePets = () => settings.set_string('pets-config', JSON.stringify(petConfigs));
         for (let id = 2; id <= 7; id++) {
             const initial = getPet(id);
-            const slotGroup = new Adw.ExpanderRow({ title: 'Pet slot ' + id, subtitle: initial.enabled ? 'Equipped' : 'Empty', expanded: false });
-            const enabledRow = new Adw.SwitchRow({ title: 'Equipped', subtitle: 'Show this companion on your desktop.', active: !!initial.enabled });
+            const slotGroup = new Adw.ExpanderRow({ title: 'Companion slot ' + id, subtitle: initial.enabled ? 'Equipped' : 'Empty', expanded: false });
+            const enabledRow = new Adw.SwitchRow({ title: 'Enabled', subtitle: 'Show this companion on your desktop.', active: !!initial.enabled });
             const typeRow = new Adw.ComboRow({ title: 'Species', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(initial.type)) });
             const breedChoices = type => type === 'cat' ? SKINS : (SPECIES_SKINS[type] || []);
-            const breedRow = new Adw.ComboRow({ title: 'Breed / design', model: Gtk.StringList.new(breedChoices(initial.type)), selected: Math.max(0, Math.min(initial.skin || 0, breedChoices(initial.type).length - 1)) });
+            const breedRow = new Adw.ComboRow({ title: 'Species design', model: Gtk.StringList.new(breedChoices(initial.type)), selected: Math.max(0, Math.min(initial.skin || 0, breedChoices(initial.type).length - 1)) });
             const updatePet = () => {
                 const cfg = { id, enabled: enabledRow.active, type: SPECIES[typeRow.selected] || 'cat', skin: breedRow.selected, fatness: 'average' };
                 const old = petConfigs.findIndex(p => p.id === id);
@@ -157,7 +157,7 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
             title: 'Move your cat', subtitle: 'Left-click and drag to move him. Right-click to drop a snack or a special skin-themed treat.',
         }));
         controls.add(new Adw.ActionRow({
-            title: 'Enable or disable', subtitle: 'Use the switch in GNOME Extensions. Disabling removes the cat and stops its timer.',
+            title: 'Enable or disable Pixel Paws', subtitle: 'Use the switch in GNOME Extensions. Disabling removes all companions and stops the extension.',
         }));
         page.add(controls);
         window.add(page);

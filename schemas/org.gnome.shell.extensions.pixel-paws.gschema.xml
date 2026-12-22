@@ -8,13 +8,13 @@
     <key name="fish-stripes-enabled" type="b"><default>true</default><summary>Enable fish stripes</summary><description>Show or hide fish stripes.</description></key>
     <key name="fish-stripe-pattern" type="s"><default>'classic'</default><summary>Fish stripe pattern</summary><description>Choose classic, wide, thin, diagonal or triple stripes.</description></key>
     <key name="pets-config" type="s"><default>'[]'</default><summary>Equipped companion slots</summary><description>JSON configuration for additional equipped pets.</description></key>
-    <key name="animal-type" type="s"><default>'cat'</default><summary>Animal category</summary><description>Choose cats, dogs, mushrooms, hamsters or fish.</description></key>
-    <key name="skin" type="i"><default>0</default><summary>Selected cat skin</summary><description>Index of the selected pixel cat appearance.</description></key>
-    <key name="fatness" type="s"><default>'average'</default><summary>Cat fatness</summary><description>Body shape: skinny, average or fat.</description></key>
+    <key name="animal-type" type="s"><default>'cat'</default><summary>Main companion species</summary><description>Choose cats, dogs, mushrooms, hamsters, or fish for the main companion.</description></key>
+    <key name="skin" type="i"><default>0</default><summary>Selected appearance design</summary><description>Index of the selected design for the main companion.</description></key>
+    <key name="fatness" type="s"><default>'average'</default><summary>Cat body shape</summary><description>Body shape for the main companion when it is a cat: skinny, average, or fat.</description></key>
     <key name="position-x" type="i"><default>-1</default><summary>Cat horizontal position</summary><description>Saved horizontal position of the cat.</description></key>
     <key name="position-y" type="i"><default>-1</default><summary>Cat vertical position</summary><description>Saved vertical position of the cat.</description></key>
-    <key name="animations-enabled" type="b"><default>true</default><summary>Enable cat animations</summary><description>Animate idle, walking, jumping, landing, sleeping and waking.</description></key>
-    <key name="wander-enabled" type="b"><default>true</default><summary>Enable wandering</summary><description>Allow the cat to explore approximate window-top perches.</description></key>
-    <key name="window-love-enabled" type="b"><default>true</default><summary>Prefer window tops</summary><description>Strongly prefer window tops and stay on them when possible.</description></key>
+    <key name="animations-enabled" type="b"><default>true</default><summary>Enable companion animations</summary><description>Animate supported idle, walking, jumping, landing, sleeping, and waking behaviours.</description></key>
+    <key name="wander-enabled" type="b"><default>true</default><summary>Enable automatic wandering</summary><description>Allow the main companion to explore detected window-top perches.</description></key>
+    <key name="window-love-enabled" type="b"><default>true</default><summary>Prefer window-top perches</summary><description>Prefer detected window tops and remain on them when possible.</description></key>
   </schema>
 </schemalist>
