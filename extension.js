@@ -2252,7 +2252,7 @@ export default class PixelPawsExtension extends Extension {
             // the cat suspended in mid-air.
             if (!this._findSupport(x, y, monitor)) {
                 this._startFall();
-            } else if (sleepyLevel >= 99) {
+            } else if (this.settings.get_int('sleepy-level') >= 99) {
                 this._actor.state = 'sleep-start'; this._actor.frame = 0;
                 this._target = null; this._sleepUntil = now + 600000000;
             } else if (this.settings.get_boolean('wander-enabled') &&
