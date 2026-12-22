@@ -905,19 +905,15 @@ class ThoughtBubble extends St.BoxLayout {
         super._init({
             reactive: false,
             visible: false,
-            style: 'background-color: rgba(250,250,252,0.97); color: #20212a; border: 1px solid rgba(70,70,85,0.22); border-radius: 16px; padding: 6px 9px; spacing: 6px;'
+            style: 'background-color: #fff8dc; color: #17131f; border: 2px solid #17131f; border-radius: 0; padding: 4px 7px; spacing: 0; box-shadow: 3px 3px 0 rgba(0,0,0,0.42);'
         });
         this.kind = '';
-        this._icon = new St.Icon({ icon_size: 23, y_align: Clutter.ActorAlign.CENTER });
         this._label = new St.Label({
             text: '',
             y_align: Clutter.ActorAlign.CENTER,
-            style: 'font-size: 13px; font-weight: 700; color: #20212a;'
+            style: 'font-family: monospace; font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #17131f;'
         });
-        this.add_child(this._icon);
         this.add_child(this._label);
-
-        this._chatIcon = null;
     }
 
     setKind(kind) {
@@ -926,38 +922,13 @@ class ThoughtBubble extends St.BoxLayout {
         this.visible = Boolean(kind);
         if (!kind) return;
 
-        this._icon.gicon = null;
-        if (kind === 'music') {
-            this._icon.icon_name = 'audio-x-generic-symbolic';
-            this._label.text = 'Music';
-        } else if (kind === 'sleep') {
-            this._icon.icon_name = 'weather-clear-night-symbolic';
-            this._label.text = 'Zzz';
-        } else if (kind === 'grab') {
-            this._icon.icon_name = 'emblem-important-symbolic';
-            this._label.text = '!!!';
-        } else if (kind === 'curious') {
-            this._icon.icon_name = 'dialog-question-symbolic';
-            this._label.text = '???';
-        } else if (kind === 'love') {
-            this._icon.icon_name = 'emblem-favorite-symbolic';
-            this._label.text = '♡';
-        } else if (kind === 'play') {
-            this._icon.icon_name = 'face-smile-symbolic';
-            this._label.text = 'Play?';
-        } else if (kind === 'idea') {
-            this._icon.icon_name = 'lightbulb-symbolic';
-            this._label.text = '...';
-        } else if (kind === 'hungry') {
-            this._icon.icon_name = 'food-symbolic';
-            this._label.text = 'Yum?';
-        } else if (kind === 'groom') {
-            this._icon.icon_name = 'emblem-ok-symbolic';
-            this._label.text = 'Clean!';
-        } else if (kind === 'dance') {
-            this._icon.icon_name = 'media-playlist-shuffle-symbolic';
-            this._label.text = 'Dance!';
-        }
+        const labels = {
+            music: '♪ MUSIC', sleep: 'Z Z Z', grab: '!!!', curious: '???',
+            love: '<3', play: 'PLAY?', idea: '?!', hungry: 'YUM?',
+            groom: 'CLEAN!', dance: 'DANCE!', chase: 'FOLLOW!',
+            social: 'FRIEND!', special: 'WOW!'
+        };
+        this._label.text = labels[kind] ?? '...';
     }
 });
 
@@ -1265,6 +1236,10 @@ export default class PixelPawsExtension extends Extension {
         if ((actor.petConfig?.type ?? this.settings.get_string('animal-type')) !== 'cat') return '';
         if (actor.state === 'sleep' || actor.state === 'sleep-start') return 'sleep';
         if (actor.state === 'dance') return 'dance';
+        if (actor.state === 'chase') return 'chase';
+        if (actor.state === 'special') return 'special';
+        if (actor._socialPartner) return 'social';
+        if (this._musicPlaying) return 'music';
         const [x, y] = actor.get_position();
         const [pointerX, pointerY] = global.get_pointer();
         const distance = Math.hypot(pointerX - (x + SIZE / 2), pointerY - (y + FOOT_OFFSET / 2));
@@ -1490,8 +1465,15 @@ export default class PixelPawsExtension extends Extension {
             const windowBonus = p.window ? -95 : (preferWindows ? 180 : 0);
             const varietyBonus = sameLevel ? 0 : -35;
             const distanceCost = Math.abs(distance - 360) * 0.22;
+            const crowd = (this._petActors ?? []).filter(actor => actor !== this._actor &&
+                actor && !actor.destroyed && !actor.dragging).reduce((penalty, actor) => {
+                    const [ox, oy] = actor.get_position();
+                    const gap = Math.hypot((p.x + SIZE / 2) - (ox + SIZE / 2),
+                        (p.y + FOOT_OFFSET / 2) - (oy + FOOT_OFFSET / 2));
+                    return penalty + (gap < 190 ? (190 - gap) * 1.8 : 0);
+                }, 0);
             return { perch: p, score: distanceCost + repeated * 520 +
-                windowBonus + varietyBonus + Math.random() * 95 };
+                windowBonus + varietyBonus + crowd + Math.random() * 75 };
         });
         scored.sort((a, b) => a.score - b.score);
         return scored[0]?.perch ?? null;
@@ -2032,7 +2014,7 @@ export default class PixelPawsExtension extends Extension {
         const catCX = x + SIZE / 2;
         const catCY = y + FOOT_OFFSET / 2;
         const pointerDistance = Math.hypot(pointerX - catCX, pointerY - catCY);
-        if (!['sleep', 'wake', 'drag', 'jump', 'fall', 'climb', 'land', 'groom'].includes(this._actor.state) &&
+        if (!['sleep', 'wake', 'drag', 'jump', 'fall', 'climb', 'land', 'groom', 'dance', 'play', 'spar'].includes(this._actor.state) &&
             pointerDistance < CURSOR_SCRATCH_DISTANCE && now > (this._cursorCooldown ?? 0)) {
             this._actor.state = 'scratch';
             this._actor.frame = 0;
