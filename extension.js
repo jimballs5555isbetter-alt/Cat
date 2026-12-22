@@ -344,7 +344,18 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
         // Twenty hand-drawn species silhouettes. Shape, fins and markings change
         // independently of the selected palette colour.
         const species = index % 20;
-        const outline = (shape, y, color = ink) => rows(shape, 0, y, color);
+        // Draw a continuous dark outer silhouette, then inset the body fill
+        // inside each scanline. Keeping both layers on the same rows prevents
+        // transparent gaps along the lower edge and broken-looking faces.
+        const outline = (shape, y) => {
+            rows(shape, 0, y, ink);
+            shape.forEach((span, dy) => {
+                if (!span) return;
+                const left = span[0] + 1;
+                const right = span[1] - 1;
+                if (left <= right) row(y + dy, left, right, body);
+            });
+        };
         const bodyShape = [
             [[13,16],[8,19],[4,20],[2,20],[1,19],[2,20],[4,20],[8,19],[13,16]],
             [[12,17],[7,20],[3,20],[1,18],[2,17],[5,19],[10,19],[15,17]],
@@ -368,8 +379,7 @@ function drawOtherAnimal(cr, width, height, state, frame, type, index, facing) {
             [[12,17],[7,20],[3,20],[1,18],[3,16],[8,15],[13,15],[18,16],[20,18]]
         ];
         const shape = bodyShape[species];
-        outline(shape, species === 6 ? 0 : 3, ink);
-        outline(shape, species === 6 ? 0 : 4, body);
+        outline(shape, species === 6 ? 0 : 3);
         // Species-specific silhouettes and appendages.
         switch (species) {
         case 0: // Clownfish: bold vertical bands.
@@ -1412,7 +1422,10 @@ export default class PixelPawsExtension extends Extension {
             this._actor.state='swim';
             this._actor.facing=this._fishVX>=0?1:-1;
             this._actor.queue_repaint();
-            if(this._thoughtBubble) this._positionThoughtBubble();
+            if(this._thoughtBubble) {
+                this._thoughtBubble.setKind(this._actor.dragging ? 'grab' : '');
+                this._positionThoughtBubble();
+            }
             return GLib.SOURCE_CONTINUE;
         }
 
