@@ -1268,27 +1268,36 @@ export default class PixelPawsExtension extends Extension {
         this._actor.frame = 0;
     }
     _chooseDestination(x, y, monitor) {
-        // Choose the nearest known roof/floor, not a random perch. This keeps
-        // wandering predictable and reduces long, surprising drops.
+        // Score reachable perches instead of always selecting the nearest one.
+        // Recent destinations are remembered so roaming feels deliberate rather
+        // than like a short loop between the same two window edges.
         const perches = this._perches(monitor);
         const current = this._findSupport(x, y, monitor);
         const preferWindows = this.settings.get_boolean('window-love-enabled');
-        // When a window perch exists, strongly favour it over the desktop floor.
-        // If already on a window, only choose another window; never deliberately
-        // wander down to the floor while a window perch remains available.
         let choices = perches.filter(p =>
-            Math.abs(p.x - x) + Math.abs(p.y - y) > 110);
+            Math.hypot(p.x - x, p.y - y) > 110);
         if (preferWindows) {
             const windowPerches = choices.filter(p => p.window);
-            if (current?.window) {
+            if (windowPerches.length)
                 choices = windowPerches;
-            } else if (windowPerches.length) {
-                choices = windowPerches;
-            }
         }
-        choices.sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) -
-            (Math.abs(b.x - x) + Math.abs(b.y - y)));
-        return choices[0] ?? null;
+        if (!choices.length)
+            return null;
+
+        const history = this._destinationHistory ?? [];
+        const scored = choices.map(p => {
+            const distance = Math.hypot(p.x - x, p.y - y);
+            const repeated = history.filter(h =>
+                Math.hypot(h.x - p.x, h.y - p.y) < 90).length;
+            const sameLevel = Math.abs(p.y - y) < 45;
+            const windowBonus = p.window ? -95 : (preferWindows ? 180 : 0);
+            const varietyBonus = sameLevel ? 0 : -35;
+            const distanceCost = Math.abs(distance - 360) * 0.22;
+            return { perch: p, score: distanceCost + repeated * 520 +
+                windowBonus + varietyBonus + Math.random() * 95 };
+        });
+        scored.sort((a, b) => a.score - b.score);
+        return scored[0]?.perch ?? null;
     }
 
     _startJump(target) {
@@ -1483,7 +1492,19 @@ export default class PixelPawsExtension extends Extension {
                             }
                         }
                         if (candidates.length) {
-                            const target = candidates[Math.floor(Math.random() * candidates.length)];
+                            // Pick a destination using distance, platform variety,
+                            // other pets' space, and a short memory of recent stops.
+                            const history = pet._destinationHistory ?? [];
+                            const target = candidates.map(candidate => {
+                                const distance = Math.hypot(candidate.x - px, candidate.y - py);
+                                const repeats = history.filter(h =>
+                                    Math.hypot(h.x - candidate.x, h.y - candidate.y) < 90).length;
+                                const score = Math.abs(distance - 300) * 0.25 +
+                                    repeats * 600 + (candidate.platform.window ? -35 : 0) +
+                                    Math.random() * 100;
+                                return { candidate, score };
+                            }).sort((a, b) => a.score - b.score)[0].candidate;
+                            pet._destinationHistory = [...history, { x: target.x, y: target.y }].slice(-5);
                             if (support && support.x === target.platform.x &&
                                 support.right === target.platform.right && support.top === target.platform.top) {
                                 pet._petTargetX = target.x; pet.state = 'walk';
@@ -1829,6 +1850,10 @@ export default class PixelPawsExtension extends Extension {
                             currentPlatform.x === targetPlatform.x &&
                             currentPlatform.right === targetPlatform.right &&
                             currentPlatform.top === targetPlatform.top;
+                        this._destinationHistory = [
+                            ...(this._destinationHistory ?? []),
+                            { x: target.x, y: target.y },
+                        ].slice(-6);
                         if (!samePlatform) {
                             this._startJump(target);
                         } else {
