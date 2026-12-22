@@ -1124,23 +1124,42 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _loadEquippedPets() {
-        for (const actor of this._extraPets ?? []) Main.layoutManager.removeChrome(actor);
+        // Retire old actors completely. Rebuilding the equipment list used to leave
+        // destroyed companions in _petActors, causing stale social/collision checks.
+        const oldPositions = new Map();
+        for (const actor of this._extraPets ?? []) {
+            oldPositions.set(actor.petConfig?.id, actor.get_position());
+            if (this._catSocial?.a === actor || this._catSocial?.b === actor)
+                this._catSocial = null;
+            Main.layoutManager.removeChrome(actor);
+            actor.destroy();
+        }
         for (const bubble of this._extraPetBubbles ?? []) {
             Main.layoutManager.removeChrome(bubble);
             bubble.destroy();
         }
         this._extraPetBubbles = [];
         this._extraPets = [];
+        this._petActors = this._actor ? [this._actor] : [];
         let pets = [];
-        try { pets = JSON.parse(this.settings.get_string('pets-config') || '[]'); } catch (_) {}
+        try {
+            const parsed = JSON.parse(this.settings.get_string('pets-config') || '[]');
+            if (Array.isArray(parsed)) pets = parsed;
+        } catch (_) {}
         const monitor = Main.layoutManager.primaryMonitor;
-        const equipped = pets.filter(p => p && p.enabled && p.id >= 2 && p.id <= 7).slice(0, 6);
+        const equipped = pets.filter(p => p && p.enabled && Number.isInteger(Number(p.id)) &&
+            Number(p.id) >= 2 && Number(p.id) <= 7).slice(0, 6);
         equipped.forEach((pet, index) => {
+            const id = Number(pet.id);
             const type = ['cat','dogs','mushrooms','hamsters','fish'].includes(pet.type) ? pet.type : 'cat';
-            const actor = new PixelCat(this, { id: pet.id, type, skin: Math.max(0, Number(pet.skin) || 0), fatness: ['skinny','average','fat'].includes(pet.fatness) ? pet.fatness : 'average' });
+            const actor = new PixelCat(this, { id, type, skin: Math.max(0, Number(pet.skin) || 0), fatness: ['skinny','average','fat'].includes(pet.fatness) ? pet.fatness : 'average' });
             const col = index % 4;
             const row = Math.floor(index / 4);
-            actor.set_position(monitor.x + 24 + col * (SIZE + 18), monitor.y + monitor.height - CAT_HEIGHT - 16 - row * (CAT_HEIGHT + 12));
+            const fallback = [monitor.x + 24 + col * (SIZE + 18),
+                monitor.y + monitor.height - CAT_HEIGHT - 16 - row * (CAT_HEIGHT + 12)];
+            const saved = oldPositions.get(id);
+            actor.set_position(...(saved ?? fallback));
+            actor._movementMonitor = Main.layoutManager.findMonitorForActor(actor) ?? monitor;
             Main.layoutManager.addChrome(actor, { affectsStruts: false, trackFullscreen: false });
             this._extraPets.push(actor);
             this._petActors.push(actor);
@@ -1200,6 +1219,7 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _thoughtForActor(actor, now) {
+        if (!this.settings.get_boolean('thought-bubbles-enabled')) return '';
         if (actor.dragging) return 'grab';
         if ((actor.petConfig?.type ?? this.settings.get_string('animal-type')) !== 'cat') return '';
         if (actor.state === 'sleep' || actor.state === 'sleep-start') return 'sleep';
@@ -1447,6 +1467,9 @@ export default class PixelPawsExtension extends Extension {
     _tick() {
         // Give each equipped companion its own lightweight behaviour loop.
         const petNow = GLib.get_monotonic_time();
+        const petDt = Math.max(0.008, Math.min(0.055,
+            this._lastPetTick ? (petNow - this._lastPetTick) / 1000000 : TICK_MS / 1000));
+        this._lastPetTick = petNow;
         this._updateCatSocial(petNow);
         const companionMonitor = Main.layoutManager.primaryMonitor;
         for (const pet of this._extraPets ?? []) {
@@ -1561,7 +1584,7 @@ export default class PixelPawsExtension extends Extension {
 
                 // Hop between desktop and window-top platforms.
                 if (pet.state === 'jump' && pet._petJump) {
-                    pet._petJump.elapsed += TICK_MS / 1000;
+                    pet._petJump.elapsed += petDt;
                     const t = Math.min(1, pet._petJump.elapsed / pet._petJump.duration);
                     pet.jumpProgress = t;
                     const arc = Math.sin(Math.PI * t) * 168;
@@ -1761,10 +1784,17 @@ export default class PixelPawsExtension extends Extension {
                     pet.state = 'sleep';
                     pet.frame = 0;
                     pet._petNextAction = petNow + (60 + Math.random() * 240) * 1000000;
-                } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
-                    pet.state = 'wake'; pet.frame = 0;
-                    pet._petAwakeSince = petNow;
-                    pet._petNextAction = petNow + 600000;
+                } else if (pet.state === 'sleep') {
+                    const sleepSupport = platforms.find(p =>
+                        px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
+                        Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                    if (!sleepSupport) {
+                        pet.state = 'fall'; pet.frame = 0; pet._petFallVelocity = 0;
+                    } else if (petNow >= pet._petNextAction) {
+                        pet.state = 'wake'; pet.frame = 0;
+                        pet._petAwakeSince = petNow;
+                        pet._petNextAction = petNow + 600000;
+                    }
                 } else if (pet.state === 'wake' && pet.frame >= 18) {
                     pet.state = 'idle'; pet.frame = 0;
                     pet._petNextAction = petNow + 900000;
@@ -2141,7 +2171,7 @@ export default class PixelPawsExtension extends Extension {
         this._actor.queue_repaint();
         if (this._thoughtBubble) {
             const kind = this._thoughtForActor(this._actor, now) ||
-                (now < this._thoughtUntil ? this._thoughtKind : '');
+                (this.settings.get_boolean('thought-bubbles-enabled') && now < this._thoughtUntil ? this._thoughtKind : '');
             this._thoughtBubble.setKind(kind);
             this._positionThoughtBubble();
         }
@@ -2149,7 +2179,8 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _updateCatSocial(now) {
-        if (!this.settings.get_boolean('animations-enabled')) {
+        if (!this.settings.get_boolean('animations-enabled') ||
+            !this.settings.get_boolean('social-interactions-enabled')) {
             if (this._catSocial) {
                 for (const actor of [this._catSocial.a, this._catSocial.b]) {
                     if (actor && !actor.destroyed) {
