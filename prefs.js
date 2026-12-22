@@ -97,15 +97,13 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         const savePets = () => settings.set_string('pets-config', JSON.stringify(petConfigs));
         for (let id = 2; id <= 7; id++) {
             const initial = getPet(id);
-            const slotGroup = new Adw.ExpanderRow({ title: 'Pet slot ' + id, subtitle: initial.enabled ? 'Equipped' : 'Empty', show_enable_switch: true, enable_expansion: true, expanded: false });
-            slotGroup.enable_expansion = true;
-            slotGroup.show_enable_switch = true;
-            slotGroup.enable_switch.active = !!initial.enabled;
+            const slotGroup = new Adw.ExpanderRow({ title: 'Pet slot ' + id, subtitle: initial.enabled ? 'Equipped' : 'Empty', expanded: false });
+            const enabledRow = new Adw.SwitchRow({ title: 'Equipped', subtitle: 'Show this companion on your desktop.', active: !!initial.enabled });
             const typeRow = new Adw.ComboRow({ title: 'Species', model: Gtk.StringList.new(SPECIES_LABELS), selected: Math.max(0, SPECIES.indexOf(initial.type)) });
             const breedChoices = type => type === 'cat' ? SKINS : (SPECIES_SKINS[type] || []);
             const breedRow = new Adw.ComboRow({ title: 'Breed / design', model: Gtk.StringList.new(breedChoices(initial.type)), selected: Math.max(0, Math.min(initial.skin || 0, breedChoices(initial.type).length - 1)) });
             const updatePet = () => {
-                const cfg = { id, enabled: slotGroup.enable_switch.active, type: SPECIES[typeRow.selected] || 'cat', skin: breedRow.selected, fatness: 'average' };
+                const cfg = { id, enabled: enabledRow.active, type: SPECIES[typeRow.selected] || 'cat', skin: breedRow.selected, fatness: 'average' };
                 const old = petConfigs.findIndex(p => p.id === id);
                 if (old >= 0) petConfigs[old] = cfg; else petConfigs.push(cfg);
                 slotGroup.subtitle = cfg.enabled ? (SPECIES_LABELS[typeRow.selected] + ' · ' + breedChoices(cfg.type)[cfg.skin]) : 'Empty';
@@ -118,8 +116,8 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
                 updatePet();
             });
             breedRow.connect('notify::selected', updatePet);
-            slotGroup.enable_switch.connect('notify::active', updatePet);
-            slotGroup.add_row(typeRow);
+            enabledRow.connect('notify::active', updatePet);
+            slotGroup.add_row(enabledRow);\n            slotGroup.add_row(typeRow);
             slotGroup.add_row(breedRow);
             petsGroup.add(slotGroup);
         }
