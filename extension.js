@@ -869,9 +869,12 @@ class ThoughtBubble extends St.BoxLayout {
 
 const PixelCat = GObject.registerClass(
 class PixelCat extends St.DrawingArea {
-    _init(extension) {
+    _init(extension, petConfig = null) {
         super._init({ width: SIZE, height: CAT_HEIGHT, reactive: true, can_focus: true, track_hover: true });
         this.extension = extension;
+        this.petConfig = petConfig;
+        this._petNextAction = GLib.get_monotonic_time() + 1800000;
+        this._petTargetX = null;
         this.state = 'idle';
         this.frame = 0;
         this.facing = 1;
@@ -912,7 +915,11 @@ class PixelCat extends St.DrawingArea {
     }
 
     _press(event) {
-        if (event.get_button() === 3) { this.extension.dropTreat(); return Clutter.EVENT_STOP; }
+        if (event.get_button() === 3) {
+            if (this.petConfig) { this.state = 'eat'; this.frame = 0; this._petNextAction = GLib.get_monotonic_time() + 2500000; }
+            else this.extension.dropTreat();
+            return Clutter.EVENT_STOP;
+        }
         if (event.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
         const [px0, py0] = event.get_coords();
         const [ax, ay] = this.get_transformed_position();
@@ -925,7 +932,7 @@ class PixelCat extends St.DrawingArea {
         this.state = 'drag';
         this.dragOffsetX = px0 - ax;
         this.dragOffsetY = py0 - ay;
-        this.extension.stopMotion();
+        if (!this.petConfig) this.extension.stopMotion();
         return Clutter.EVENT_STOP;
     }
 
@@ -935,7 +942,7 @@ class PixelCat extends St.DrawingArea {
             this.dragTargetX = px0 - this.dragOffsetX;
             this.dragTargetY = py0 - this.dragOffsetY;
             this.set_position(this.dragTargetX, this.dragTargetY);
-            this.extension._positionThoughtBubble();
+            if (!this.petConfig) this.extension._positionThoughtBubble();
         } else {
             const [cx] = this.get_transformed_position();
             this.facing = px0 >= cx + SIZE / 2 ? 1 : -1;
@@ -947,8 +954,15 @@ class PixelCat extends St.DrawingArea {
         if (!this.dragging) return Clutter.EVENT_PROPAGATE;
         this.dragging = false;
         this.state = 'idle';
-        this.extension.savePosition();
-        this.extension.beginIdle();
+        if (this.petConfig) {
+            this.state = 'idle';
+            this.frame = 0;
+            this._petTargetX = null;
+            this._petNextAction = GLib.get_monotonic_time() + 1200000;
+        } else {
+            this.extension.savePosition();
+            this.extension.beginIdle();
+        }
         return Clutter.EVENT_STOP;
     }
 });
@@ -1259,9 +1273,49 @@ export default class PixelPawsExtension extends Extension {
     }
 
     _tick() {
-        // Keep equipped companions animated independently of the primary pet's AI.
+        // Give each equipped companion its own lightweight behaviour loop.
+        const petNow = GLib.get_monotonic_time();
+        const monitor = Main.layoutManager.primaryMonitor;
         for (const pet of this._extraPets ?? []) {
-            if (!pet.dragging) pet.frame++;
+            if (!pet.dragging) {
+                pet.frame++;
+                let [px, py] = pet.get_position();
+                const floorY = monitor.y + monitor.height - FOOT_OFFSET - 8;
+                if (pet.state === 'walk' && pet._petTargetX !== null) {
+                    const dx = pet._petTargetX - px;
+                    const step = Math.sign(dx) * Math.min(1.35, Math.abs(dx));
+                    px += step;
+                    pet.facing = Math.sign(dx) || pet.facing;
+                    pet.set_position(px, floorY);
+                    if (Math.abs(dx) <= 1.5) {
+                        pet._petTargetX = null;
+                        pet.state = 'idle';
+                        pet.frame = 0;
+                        pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                    }
+                } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
+                    pet.state = 'idle';
+                    pet.frame = 0;
+                    pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
+                    const left = monitor.x + 8;
+                    const right = monitor.x + monitor.width - SIZE - 8;
+                    const target = left + Math.random() * Math.max(1, right - left);
+                    if (Math.abs(target - px) > 18) {
+                        pet._petTargetX = target;
+                        pet.state = 'walk';
+                        pet.frame = 0;
+                    } else {
+                        pet.state = Math.random() < 0.35 ? 'groom' : 'idle';
+                        pet.frame = 0;
+                        pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                    }
+                } else if (pet.state === 'groom' && pet.frame >= 48) {
+                    pet.state = 'idle';
+                    pet.frame = 0;
+                    pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
+                }
+            }
             pet.queue_repaint();
         }
         if (!this._actor) return GLib.SOURCE_REMOVE;
