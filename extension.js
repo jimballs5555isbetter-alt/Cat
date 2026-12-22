@@ -2124,6 +2124,8 @@ export default class PixelPawsExtension extends Extension {
             const { a, b } = social;
             if (!a || !b || a.destroyed || b.destroyed || a.dragging || b.dragging ||
                 now - social.started >= social.duration) {
+                if (a && !a.destroyed && !a.dragging) a.set_position(social.aX, social.aY);
+                if (b && !b.destroyed && !b.dragging) b.set_position(social.bX, social.bY);
                 for (const actor of [a, b]) {
                     if (!actor || actor.destroyed) continue;
                     actor.state = 'idle'; actor.frame = 0; actor._socialPartner = null;
