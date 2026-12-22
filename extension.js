@@ -1275,12 +1275,12 @@ export default class PixelPawsExtension extends Extension {
     _tick() {
         // Give each equipped companion its own lightweight behaviour loop.
         const petNow = GLib.get_monotonic_time();
-        const monitor = Main.layoutManager.primaryMonitor;
+        const companionMonitor = Main.layoutManager.primaryMonitor;
         for (const pet of this._extraPets ?? []) {
             if (!pet.dragging) {
                 pet.frame++;
                 let [px, py] = pet.get_position();
-                const floorY = monitor.y + monitor.height - FOOT_OFFSET - 8;
+                const floorY = companionMonitor.y + companionMonitor.height - FOOT_OFFSET - 8;
                 if (pet.state === 'walk' && pet._petTargetX !== null) {
                     const dx = pet._petTargetX - px;
                     const step = Math.sign(dx) * Math.min(1.35, Math.abs(dx));
@@ -1298,8 +1298,8 @@ export default class PixelPawsExtension extends Extension {
                     pet.frame = 0;
                     pet._petNextAction = petNow + (2 + Math.random() * 5) * 1000000;
                 } else if (pet.state === 'idle' && petNow >= pet._petNextAction && !pet.hovered) {
-                    const left = monitor.x + 8;
-                    const right = monitor.x + monitor.width - SIZE - 8;
+                    const left = companionMonitor.x + 8;
+                    const right = companionMonitor.x + companionMonitor.width - SIZE - 8;
                     const target = left + Math.random() * Math.max(1, right - left);
                     if (Math.abs(target - px) > 18) {
                         pet._petTargetX = target;
