@@ -1486,21 +1486,21 @@ export default class PixelPawsExtension extends Extension {
                                 pet._petNextAction = petNow + (12 + Math.random() * 24) * 1000000;
                             }
                         }
-                    } else if (pet.state === 'sleep-start' && pet.frame >= 24) {
-                        pet.state = 'sleep';
+                    }
+                } else if (pet.state === 'sleep-start' && pet.frame >= 24) {
+                    pet.state = 'sleep';
+                    pet.frame = 0;
+                    pet._petNextAction = petNow + (35 + Math.random() * 75) * 1000000;
+                } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
+                    const currentSupport = platforms.find(p =>
+                        px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
+                        Math.abs(py + FOOT_OFFSET - p.top) <= 8);
+                    if (currentSupport?.window) {
+                        pet._petNextAction = petNow + (60 + Math.random() * 90) * 1000000;
+                    } else {
+                        pet.state = 'idle';
                         pet.frame = 0;
-                        pet._petNextAction = petNow + (35 + Math.random() * 75) * 1000000;
-                    } else if (pet.state === 'sleep' && petNow >= pet._petNextAction) {
-                        const currentSupport = platforms.find(p =>
-                            px + SIZE / 2 >= p.x + 2 && px + SIZE / 2 <= p.right - 2 &&
-                            Math.abs(py + FOOT_OFFSET - p.top) <= 8);
-                        if (currentSupport?.window) {
-                            pet._petNextAction = petNow + (60 + Math.random() * 90) * 1000000;
-                        } else {
-                            pet.state = 'idle';
-                            pet.frame = 0;
-                            pet._petNextAction = petNow + 100000;
-                        }
+                        pet._petNextAction = petNow + 100000;
                     }
                 } else if (pet.state === 'eat' && petNow >= pet._petNextAction) {
                     pet.state = 'idle';
