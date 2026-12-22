@@ -1267,7 +1267,7 @@ export default class PixelPawsExtension extends Extension {
         if (['play', 'spar'].includes(actor.state)) return 'play';
         if (actor.state === 'groom') return 'groom';
         if (now < (actor._thoughtUntil ?? 0)) return actor._thoughtKind ?? '';
-        const sociability=this.settings.get_int('extroversion-level')/100;
+        const sociability=Math.max(0,Math.min(100,Number(actor.petConfig?.extroversion ?? this.settings.get_int('extroversion-level'))))/100;
         if (now >= (actor._nextThought ?? 0) && Math.random() < 0.006+sociability*0.024) {
             const thoughts = ['love', 'play', 'idea', 'hungry'];
             actor._thoughtKind = thoughts[Math.floor(Math.random() * thoughts.length)];
@@ -1760,7 +1760,7 @@ export default class PixelPawsExtension extends Extension {
                     } else if (pet.state === 'land' && pet.frame >= 5) {
                         pet.state = 'idle'; pet.frame = 0; pet._petNextAction = petNow + 700000;
                     } else if (pet.state === 'idle' && !pet.hovered &&
-                        petNow - pet._petAwakeSince >= 120000000) {
+                        petNow - pet._petAwakeSince >= 120000000 * (1.5 - Math.max(0,Math.min(100,Number(pet.petConfig?.sleepy??50)))/100)) {
                         pet.state = 'sleep-start'; pet.frame = 0;
                         pet._petTargetX = null; pet._petJump = null;
                     } else if (pet.state === 'idle' && petNow >= (pet._petNextAction ?? 0) && !pet.hovered) {
@@ -2209,7 +2209,8 @@ export default class PixelPawsExtension extends Extension {
             // the cat suspended in mid-air.
             if (!this._findSupport(x, y, monitor)) {
                 this._startFall();
-            } else if (this.settings.get_boolean('wander-enabled') && idleFor > 5 + Math.random() * 8) {
+            } else if (this.settings.get_boolean('wander-enabled') &&
+                idleFor > (9 - this.settings.get_int('energy-level') / 100 * 4) + Math.random() * 8) {
                 const climb=this._findClimbableSide(x,y,monitor);
                 if(climb&&Math.random()<0.22){this._startClimb(climb,y);}
                 else if(this.settings.get_string('animal-type') === 'cat' &&
