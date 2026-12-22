@@ -109,3 +109,7 @@ The 30 FPS value is a target update cadence, not a promise that every frame will
 - Personality controls tune playfulness, sleepiness, energy and extroversion for the main pet and each equipped companion.
 - A quick left-click pets a companion; dragging begins only after the pointer moves beyond a small threshold.
 - Selected winter/event, lynx and long-haired cat designs pull a pixel-quilt blanket over themselves when they sleep.
+
+- Personality sliders now drive actual decisions: 100 sleepiness keeps a supported pet asleep instead of allowing autonomous play or wandering; lower sleepiness shortens and reduces naps. Energy changes movement speed and activity cadence, playfulness changes playful actions, and extroversion affects social behavior.
+- Extroverted companions can choose another pet as a leader, display a **FOLLOW!** thought, and walk after it while keeping a small gap. Following updates as the leader moves; pets stop following if the leader changes monitor or platform.
+- Companion personality values are now passed into the live pet actors, so the saved slot sliders affect their behavior rather than being ignored.
