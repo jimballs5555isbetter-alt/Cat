@@ -1267,9 +1267,28 @@ export default class PixelPawsExtension extends Extension {
                 r.y > monitor.y && r.y < monitor.y + monitor.height)
             .map(r => ({ x: Math.max(r.x, monitor.x), right: Math.min(r.right, monitor.x + monitor.width),
                 top: r.y, bottom: Math.min(r.bottom, monitor.y + monitor.height), window: true }));
+        // By default each monitor edge is a wall. When enabled, extend the
+        // desktop-floor perch across monitors that directly touch and share
+        // the same vertical geometry, allowing pets to walk between them.
+        let floorLeft = monitor.x;
+        let floorRight = monitor.x + monitor.width;
+        if (this.settings.get_boolean('cross-monitor-walking')) {
+            const aligned = Main.layoutManager.monitors.filter(m =>
+                m.y === monitor.y && m.height === monitor.height);
+            let changed = true;
+            while (changed) {
+                changed = false;
+                for (const m of aligned) {
+                    const left = m.x;
+                    const right = m.x + m.width;
+                    if (right === floorLeft) { floorLeft = left; changed = true; }
+                    if (left === floorRight) { floorRight = right; changed = true; }
+                }
+            }
+        }
         windows.push({
-            x: monitor.x,
-            right: monitor.x + monitor.width,
+            x: floorLeft,
+            right: floorRight,
             top: monitor.y + monitor.height - 8,
             bottom: monitor.y + monitor.height,
             window: false,

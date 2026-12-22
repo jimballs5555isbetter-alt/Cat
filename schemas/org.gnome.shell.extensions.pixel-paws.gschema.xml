@@ -16,5 +16,6 @@
     <key name="animations-enabled" type="b"><default>true</default><summary>Enable companion animations</summary><description>Animate supported idle, walking, jumping, landing, sleeping, and waking behaviours.</description></key>
     <key name="wander-enabled" type="b"><default>true</default><summary>Enable automatic wandering</summary><description>Allow the main companion to explore detected window-top perches.</description></key>
     <key name="window-love-enabled" type="b"><default>true</default><summary>Prefer window-top perches</summary><description>Prefer detected window tops and remain on them when possible.</description></key>
+    <key name="cross-monitor-walking" type="b"><default>false</default><summary>Walk between connected monitors</summary><description>Allow pets to cross directly touching monitor edges when the monitors share vertical alignment and height.</description></key>
   </schema>
 </schemalist>

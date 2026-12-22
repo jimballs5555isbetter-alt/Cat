@@ -150,6 +150,13 @@ export default class PixelPawsPreferences extends ExtensionPreferences {
         });
         windowLove.connect('notify::active', () => settings.set_boolean('window-love-enabled', windowLove.active));
         behaviour.add(windowLove);
+        const crossMonitor = new Adw.SwitchRow({
+            title: 'Walk between connected monitors',
+            subtitle: 'Allow pets to cross directly touching monitor edges. Monitors must have matching vertical alignment and height.',
+            active: settings.get_boolean('cross-monitor-walking'),
+        });
+        crossMonitor.connect('notify::active', () => settings.set_boolean('cross-monitor-walking', crossMonitor.active));
+        behaviour.add(crossMonitor);
         page.add(behaviour);
 
         const controls = new Adw.PreferencesGroup({ title: 'Controls', description: 'Right-click your cat to drop a snack or a skin-specific special treat.' });
